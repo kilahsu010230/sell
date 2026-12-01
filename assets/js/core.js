@@ -363,6 +363,7 @@
   App.source = cfg.appsScriptUrl ? "apps-script" : cfg.sheetCsvUrl ? "sheet-csv" : "local";
 
   const CACHE_KEY = "bookstore.products.cache";
+  const CACHE_VER = 4; // 商品資料格式版本：新增欄位時 +1，買家手機上的舊快取會自動作廢
   const DEMO_KEY = "bookstore.demo.products"; // 示範模式下，後台修改存在這裡
 
   /** 從遠端抓資料（不含快取） */
@@ -408,11 +409,21 @@
    */
   App.loadProducts = async ({ force = false, onUpdate } = {}) => {
     if (_memo && !force) return _memo;
-    const cache = App.ls.get(CACHE_KEY, null);
+    let cache = App.ls.get(CACHE_KEY, null);
+    // 舊版網站存的快取格式不同（例如缺少新欄位）→ 直接丟掉重抓，避免頁面出錯
+    if (cache && cache.v !== CACHE_VER) cache = null;
+    let cachedList = null;
+    if (cache && cache.list) {
+      try {
+        cachedList = cache.list.map(App.normalize).filter((p) => p.id && p.title); // 再整理一次，確保欄位齊全
+      } catch (e) {
+        cachedList = null;
+      }
+    }
     const fresh = cache && cache.src === App.source && Date.now() - cache.time < (cfg.cacheMinutes || 5) * 60000;
 
-    if (!force && cache && cache.src === App.source && cache.list) {
-      _memo = cache.list;
+    if (!force && cachedList && cache.src === App.source) {
+      _memo = cachedList;
       _cats = cache.cats || [];
       if (!fresh) {
         // 舊快取先顯示，背景更新
@@ -420,7 +431,7 @@
           .then((list) => {
             const changed = JSON.stringify(list) !== JSON.stringify(_memo);
             _memo = list;
-            App.ls.set(CACHE_KEY, { src: App.source, time: Date.now(), list, cats: _cats });
+            App.ls.set(CACHE_KEY, { v: CACHE_VER, src: App.source, time: Date.now(), list, cats: _cats });
             if (changed && onUpdate) onUpdate(list);
           })
           .catch((e) => console.warn("背景更新失敗", e));
@@ -428,7 +439,7 @@
       return _memo;
     }
     _memo = await fetchRemote();
-    App.ls.set(CACHE_KEY, { src: App.source, time: Date.now(), list: _memo, cats: _cats });
+    App.ls.set(CACHE_KEY, { v: CACHE_VER, src: App.source, time: Date.now(), list: _memo, cats: _cats });
     return _memo;
   };
 

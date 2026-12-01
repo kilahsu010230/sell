@@ -346,14 +346,7 @@ ${relatedHTML(all, p)}`;
     lbIndex = (i + images.length) % images.length;
     lbImg.classList.remove("zoomed");
     lbImg.referrerPolicy = "no-referrer";
-    // 切換時先模糊，新圖載入完成再清晰，比較不暈
-    lbImg.classList.add("swap");
-    clearTimeout(lbImg._t);
-    const clear = () => { clearTimeout(lbImg._t); lbImg._t = setTimeout(() => lbImg.classList.remove("swap"), 60); };
-    lbImg.onload = lbImg.onerror = clear;
     lbImg.src = App.img(images[lbIndex], 2000);
-    if (lbImg.complete) clear(); // 已快取的圖片可能不會再觸發 onload
-    else lbImg._t = setTimeout(() => lbImg.classList.remove("swap"), 1500); // 保險：最多模糊 1.5 秒
     $("#lb-count").textContent = `${lbIndex + 1} / ${images.length}`;
     $("#lb-prev").hidden = $("#lb-next").hidden = images.length < 2;
   }
