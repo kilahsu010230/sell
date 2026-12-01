@@ -66,15 +66,23 @@
         <h2 id="edit-title">新增商品</h2>
         <div class="form-grid">
           <label class="field"><span>商品編號 <b>*</b></span>
-            <div class="inline"><input class="input" name="id" required pattern="[A-Za-z0-9_-]+"><button class="btn btn-soft btn-sm" type="button" id="auto-id">自動編號</button></div>
+            <div class="inline"><input class="input" name="id" required pattern="[A-Za-z0-9_\-]+"><button class="btn btn-soft btn-sm" type="button" id="auto-id">自動編號</button></div>
           </label>
-          <label class="field"><span>售價 <b>*</b></span><input class="input" name="price" type="number" min="0" step="1" inputmode="numeric" required></label>
+          <label class="field" id="price-field"><span>售價 <b>*</b></span><input class="input" name="price" type="number" min="0" step="1" inputmode="numeric"></label>
           <label class="field span2"><span>書名 <b>*</b></span><input class="input" name="title" required></label>
           <label class="field"><span>作者</span><input class="input" name="author" list="dl-author"></label>
           <label class="field"><span>出版社</span><input class="input" name="publisher" list="dl-publisher"></label>
           <label class="field"><span>系列名稱</span><input class="input" name="series" list="dl-series"></label>
-          <label class="field"><span>集數</span><input class="input" name="volume" placeholder="例：1-3、第5集、全一冊"></label>
-          <div class="field span2"><span>分類（可複選）</span><div class="check-chips" id="cat-checks"></div></div>
+          <label class="field" id="stock-field"><span>庫存數量</span><input class="input" name="stock" type="number" min="0" step="1" inputmode="numeric" value="1"></label>
+          <label class="field" id="volume-field"><span>集數（整套／單行本用）</span><input class="input" name="volume" placeholder="例：1-10、全一冊（有規格可留白）"></label>
+
+          <div class="field span2"><span>分類（可複選）</span>
+            <div class="check-chips" id="cat-checks"></div>
+            <div class="inline" style="margin-top:6px">
+              <input class="input" id="new-cat" placeholder="輸入新分類名稱，例：簡中原耽、3D耗材">
+              <button class="btn btn-soft btn-sm" type="button" id="add-cat">＋ 新增分類</button>
+            </div>
+          </div>
           <label class="field"><span>狀態</span>
             <select class="select" name="status">
               <option value="available">🟢 可購買</option>
@@ -83,8 +91,34 @@
             </select>
           </label>
           <label class="field"><span>書況</span><select class="select" name="condition" id="cond-select"></select></label>
-          <label class="field span2"><span>存放位置（給家人找書）</span><input class="input" name="location" placeholder="例：A櫃-第5層-A032" list="dl-location"></label>
+          <label class="field span2"><span>存放位置（給家人找書，🔒買家看不到）</span><input class="input" name="location" placeholder="例：A櫃-第5層-A032" list="dl-location"></label>
           <label class="field span2"><span>標籤（用逗號分隔）</span><input class="input" name="tags" placeholder="古風,全套,首刷"></label>
+        </div>
+
+        <!-- ===== 商品規格（像蝦皮）：分部 → 選項，每個選項獨立價格／庫存／預覽圖 ===== -->
+        <h3>🛒 商品規格</h3>
+        <label class="switch-row">
+          <input type="checkbox" id="var-on">
+          <span><b>啟用規格</b>（可分集單買：每個選項有自己的價格、庫存、預覽圖）<br>
+          <span class="small muted">單行本、整套一起賣（例如 1-10 集）不用開。</span></span>
+        </label>
+        <div id="var-box" hidden>
+          <div class="form-grid">
+            <label class="field"><span>選項名稱（顯示給買家）</span><input class="input" id="var-label" placeholder="集數、款式、顏色…" value="集數"></label>
+            <div class="field"><span>批次設定（套用到全部選項）</span>
+              <div class="inline">
+                <input class="input" id="batch-price" type="number" min="0" placeholder="價格">
+                <input class="input" id="batch-stock" type="number" min="0" placeholder="庫存">
+                <button class="btn btn-soft btn-sm" type="button" id="batch-apply">套用</button>
+              </div>
+            </div>
+          </div>
+          <div id="var-groups"></div>
+          <button class="btn btn-ghost btn-sm" type="button" id="var-add-group">＋ 新增分部（例：第二部）</button>
+          <p class="small muted">・預覽圖：點選項左邊的圖片上傳；沒上傳的選項，買家看到的是封面圖。<br>
+            ・庫存 0 的選項會變灰無法選；全部選項庫存都是 0 時，整個商品自動變「已售出」。<br>
+            ・位置（選填）只有後台看得到，沒填就用商品的存放位置。</p>
+          <input type="file" accept="image/*" id="var-file" hidden>
         </div>
 
         <h3>封面圖</h3>
@@ -161,6 +195,9 @@
         <button class="btn btn-soft" type="button" id="export-csv">⬇️ 下載 CSV（可匯入 Google Sheet）</button>
         <button class="btn btn-soft" type="button" id="export-json">⬇️ 下載 products.json（純靜態模式用）</button>
         <button class="btn btn-soft" type="button" id="print-all">📄 列印完整庫存表（含位置）</button>
+        <h3 style="margin:10px 0 0">🏷️ 自訂分類</h3>
+        <p class="small muted" style="margin:0">在商品編輯頁按「＋ 新增分類」加入的分類，可在這裡刪除（不影響已設定該分類的商品）。</p>
+        <div class="check-chips" id="custom-cats"></div>
         <button class="btn btn-ghost" type="button" id="reset-demo" hidden>↩️ 還原示範資料</button>
         <button class="btn btn-ghost" type="button" id="logout">🚪 登出</button>
         <p class="small muted" id="tools-hint"></p>

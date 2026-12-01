@@ -16,7 +16,7 @@
     return Object.entries(cart).map(([id, qty]) => ({
       id,
       qty,
-      p: all.find((x) => x.id === id) || null,
+      p: App.resolveKey(all, id), // "A013-3" 這種是規格選項，會換成選項的價格／庫存／圖片
     }));
   }
 
@@ -60,6 +60,14 @@
       return;
     }
 
+    // 庫存變少時，自動把數量降到庫存上限
+    const over = list.filter((x) => x.p && x.p.stock > 0 && x.qty > x.p.stock);
+    if (over.length) {
+      over.forEach((x) => App.cart.set(x.id, x.p.stock, x.p.stock)); // 會觸發 store:change 重畫
+      App.toast(`部分商品庫存不足，已調整為最多可購買數量`, 3000);
+      return;
+    }
+
     const valid = list.filter((x) => x.p);
     const total = valid.reduce((s, x) => s + x.p.price * x.qty, 0);
     const count = valid.reduce((s, x) => s + x.qty, 0);
@@ -79,12 +87,12 @@
           <div>
             <a class="name" href="product.html?id=${encodeURIComponent(id)}">${esc(App.fullTitle(p))}</a>
             <div class="sub">${esc(p.id)}・${esc(p.author)}　${App.statusBadge(p.status)}</div>
-            <div class="sub">單價 ${App.price(p.price)}</div>
+            <div class="sub">單價 ${App.price(p.price)}　${p.stock > 1 ? `庫存 ${p.stock}` : "僅此一件"}</div>
             <div class="row">
               <div class="qty" aria-label="數量">
                 <button type="button" data-step="-1" data-id="${esc(id)}" aria-label="減少">−</button>
-                <input type="number" inputmode="numeric" min="1" max="99" value="${qty}" data-qty="${esc(id)}" aria-label="數量">
-                <button type="button" data-step="1" data-id="${esc(id)}" aria-label="增加">＋</button>
+                <input type="number" inputmode="numeric" min="1" max="${Math.max(1, p.stock)}" value="${qty}" data-qty="${esc(id)}" aria-label="數量">
+                <button type="button" data-step="1" data-id="${esc(id)}" aria-label="增加" ${qty >= p.stock ? "disabled" : ""}>＋</button>
               </div>
               <span>小計 <b class="line-total">${App.price(p.price * qty)}</b></span>
             </div>
@@ -146,9 +154,12 @@
       const id = step.dataset.id;
       const cur = App.cart.get()[id] || 0;
       const next = cur + Number(step.dataset.step);
+      const max = stockOf(id);
       if (next < 1) {
         if (confirm("要把這件商品從購物車移除嗎？")) App.cart.remove(id);
-      } else App.cart.set(id, next);
+      } else if (next > max) {
+        App.toast(`庫存只有 ${max} 件`);
+      } else App.cart.set(id, next, max);
       return;
     }
     const rm = e.target.closest("[data-remove]");
@@ -156,8 +167,19 @@
   });
   document.addEventListener("change", (e) => {
     const input = e.target.closest("[data-qty]");
-    if (input) App.cart.set(input.dataset.qty, Math.max(1, parseInt(input.value, 10) || 1));
+    if (input) {
+      const max = stockOf(input.dataset.qty);
+      const want = Math.max(1, parseInt(input.value, 10) || 1);
+      if (want > max) App.toast(`庫存只有 ${max} 件`);
+      App.cart.set(input.dataset.qty, Math.min(want, max), max);
+    }
   });
+
+  /** 商品庫存（找不到商品時不限制） */
+  function stockOf(id) {
+    const p = App.resolveKey(all, id);
+    return p ? Math.max(1, p.stock) : 99;
+  }
   document.addEventListener("store:change", render);
 
   $("#clear-btn").addEventListener("click", () => {

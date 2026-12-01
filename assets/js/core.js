@@ -124,9 +124,13 @@
     ["作者", "author"],
     ["出版社", "publisher"],
     ["系列", "series"],
+    ["群組", "group"],   // （舊版欄位，已改用「規格」；後台可一鍵轉換）
+    ["分部", "part"],    // （舊版欄位）
     ["集數", "volume"],
     ["分類", "categories"],
     ["價格", "price"],
+    ["庫存", "stock"],   // 數量，購物車最多只能加到這個數量；空白 = 1（有規格時以各選項庫存為準）
+    ["規格", "variants"], // 像蝦皮的商品選項（JSON，由後台編輯）：分部 → 各選項的價格／庫存／預覽圖
     ["狀態", "status"],
     ["書況", "condition"],
     ["位置", "location"],
@@ -187,6 +191,79 @@
   };
   window.__imgErr = App.imgFallback; // 給 HTML onerror 使用
 
+  /**
+   * 解析「規格」欄（JSON）。格式：
+   * {
+   *   "label": "集數",                       // 選項名稱（顯示用）
+   *   "groups": [                             // 分部；不需要分部時只有一個 name 為 "" 的群組
+   *     { "name": "第一部", "options": [
+   *         { "k": "1", "name": "第1集", "price": 100, "stock": 1, "img": "圖片網址", "condition": 4, "loc": "位置（不公開）" }
+   *     ]}
+   *   ]
+   * }
+   * 沒有任何選項 → 回傳 null（一般單一商品）
+   */
+  App.parseVariants = (v, p = {}) => {
+    if (!v) return null;
+    if (typeof v === "string") {
+      try { v = JSON.parse(v); } catch (e) { return null; }
+    }
+    if (!v || !Array.isArray(v.groups)) return null;
+    const groups = v.groups
+      .map((g) => ({
+        name: String(g.name || "").trim(),
+        options: (g.options || [])
+          .filter((o) => o && String(o.name || "").trim())
+          .map((o) => ({
+            k: String(o.k),
+            name: String(o.name).trim(),
+            price: Number(o.price) || 0,
+            stock: Math.max(0, parseInt(o.stock, 10) || 0),
+            img: String(o.img || "").trim(),
+            condition: Math.min(5, Math.max(1, parseInt(o.condition, 10) || parseInt(p.condition, 10) || 4)),
+            loc: String(o.loc || "").trim(),
+          })),
+      }))
+      .filter((g) => g.options.length);
+    return groups.length ? { label: String(v.label || "規格").trim(), groups } : null;
+  };
+
+  /** 選項完整名稱：沉月之鑰 第一部 第1集 */
+  App.optionTitle = (p, o) => [App.fullTitle(p), o.part, o.name].filter(Boolean).join(" ");
+
+  /**
+   * 購物車的 key → 可直接顯示的「商品」物件。
+   *  - "A001"   → 一般商品
+   *  - "A013-3" → A013 的第 3 個選項（價格、庫存、圖片、書況都換成選項的）
+   * 找不到回傳 null
+   */
+  App.resolveKey = (list, key) => {
+    key = String(key);
+    const direct = list.find((p) => p.id === key);
+    if (direct) return direct.options.length ? null : direct; // 有規格的商品必須選選項
+    const i = key.lastIndexOf("-");
+    if (i < 0) return null;
+    const p = list.find((x) => x.id === key.slice(0, i));
+    const o = p && p.options.find((x) => x.k === key.slice(i + 1));
+    if (!o) return null;
+    return Object.assign({}, p, {
+      id: key,
+      parentId: p.id,
+      opt: o,
+      title: App.optionTitle(p, o),
+      part: "",
+      volume: "",
+      price: o.price,
+      priceMax: o.price,
+      stock: o.stock,
+      cover: o.img || p.cover,
+      condition: o.condition,
+      location: o.loc || p.location,
+      status: o.stock === 0 ? "sold" : p.status,
+      options: [],
+    });
+  };
+
   /** 把任一來源的一列資料轉成統一格式的商品物件 */
   App.normalize = (row) => {
     const get = (zh, en) => {
@@ -200,11 +277,31 @@
     p.author = String(p.author).trim();
     p.publisher = String(p.publisher).trim();
     p.series = String(p.series).trim();
+    p.group = String(p.group).trim();
+    p.part = String(p.part).trim();
     p.volume = String(p.volume).trim();
     p.categories = splitList(p.categories);
     p.price = Number(String(p.price).replace(/[^\d.]/g, "")) || 0;
     p.status = App.normStatus(p.status);
+    const st = String(p.stock).trim();
+    p.stock = st === "" ? 1 : Math.max(0, parseInt(st, 10) || 0);
     p.condition = Math.min(5, Math.max(1, parseInt(p.condition, 10) || 4));
+
+    // 規格（選項）：每個選項有獨立價格、庫存、預覽圖
+    p.variants = App.parseVariants(p.variants, p);
+    p.options = [];
+    p.priceMax = p.price;
+    if (p.variants) {
+      p.variants.groups.forEach((g) =>
+        g.options.forEach((o) => p.options.push(Object.assign({}, o, { part: g.name, key: `${p.id}-${o.k}` })))
+      );
+      const live = p.options.filter((o) => o.stock > 0);
+      const pool = live.length ? live : p.options;
+      p.stock = p.options.reduce((s, o) => s + o.stock, 0); // 總庫存
+      p.price = Math.min(...pool.map((o) => o.price));
+      p.priceMax = Math.max(...pool.map((o) => o.price));
+    }
+    if (p.stock === 0) p.status = "sold"; // 總庫存 0 → 整個商品變已售出
     p.location = String(p.location).trim();
     p.cover = String(p.cover).trim();
     p.images = splitList(p.images, /[\s|]+/).slice(0, cfg.maxGalleryImages || 10);
@@ -252,6 +349,7 @@
           let v = p[en];
           if (en === "categories" || en === "tags") v = (v || []).join(",");
           if (en === "images") v = (v || []).join("|");
+          if (en === "variants") v = v ? JSON.stringify(v) : "";
           return q(v);
         }).join(",")
       );
@@ -273,12 +371,14 @@
       const j = await r.json();
       if (!j.ok) throw new Error(j.error || "Apps Script 讀取失敗");
       list = j.products;
+      _cats = j.categories || [];
     } else if (App.source === "sheet-csv") {
       const r = await fetch(cfg.sheetCsvUrl + (cfg.sheetCsvUrl.includes("?") ? "&" : "?") + "t=" + Date.now());
       list = App.parseCSV(await r.text());
     } else {
       // 示範模式：後台改過的資料優先
       const demo = App.ls.get(DEMO_KEY, null);
+      _cats = App.ls.get(DEMO_KEY + ".cats", []);
       if (demo) list = demo;
       else {
         const r = await fetch(cfg.localDataUrl, { cache: "no-cache" });
@@ -289,6 +389,15 @@
   }
 
   let _memo = null;
+  let _cats = []; // 後台手動新增的分類
+
+  /** 所有分類 = config 預設 + 後台新增 + 商品資料中出現過的 */
+  App.categories = (list = _memo || []) => [
+    ...new Set([...(cfg.categories || []), ..._cats, ...list.flatMap((p) => p.categories)]),
+  ];
+  App.setExtraCategories = (cats) => (_cats = cats);
+  App.getExtraCategories = () => [..._cats];
+
   /**
    * 取得所有商品。
    *  - 先回傳快取（速度快），超過 cacheMinutes 才重新抓
@@ -302,13 +411,14 @@
 
     if (!force && cache && cache.src === App.source && cache.list) {
       _memo = cache.list;
+      _cats = cache.cats || [];
       if (!fresh) {
         // 舊快取先顯示，背景更新
         fetchRemote()
           .then((list) => {
             const changed = JSON.stringify(list) !== JSON.stringify(_memo);
             _memo = list;
-            App.ls.set(CACHE_KEY, { src: App.source, time: Date.now(), list });
+            App.ls.set(CACHE_KEY, { src: App.source, time: Date.now(), list, cats: _cats });
             if (changed && onUpdate) onUpdate(list);
           })
           .catch((e) => console.warn("背景更新失敗", e));
@@ -316,9 +426,54 @@
       return _memo;
     }
     _memo = await fetchRemote();
-    App.ls.set(CACHE_KEY, { src: App.source, time: Date.now(), list: _memo });
+    App.ls.set(CACHE_KEY, { src: App.source, time: Date.now(), list: _memo, cats: _cats });
     return _memo;
   };
+
+  /**
+   * 後台專用：讀取「含存放位置」的完整資料。
+   * 公開的 list 不含位置（買家看不到），後台用密碼另外讀取。
+   */
+  App.loadAdminProducts = async (password) => {
+    if (App.source !== "apps-script") {
+      App.clearCache();
+      return App.loadProducts({ force: true });
+    }
+    let j;
+    try {
+      j = await App.api("adminList", { password });
+    } catch (e) {
+      if (!/unknown action/.test(e.message)) throw e;
+      // 舊版 Apps Script 沒有 adminList：先用公開資料，提醒更新
+      App.toast("⚠️ Apps Script 是舊版，請貼上新版 Code.gs 並重新部署（見 README）", 6000);
+      App.clearCache();
+      return App.loadProducts({ force: true });
+    }
+    _cats = j.categories || [];
+    _memo = null; // 前台快取不含位置，不要混用
+    return j.products.map(App.normalize).filter((p) => p.id && p.title);
+  };
+
+  /**
+   * 首頁顯示用項目。現在一件商品就是一列（分集改用「規格」），所以直接回傳。
+   * （保留這個函式名稱，讓各頁面程式不用改）
+   */
+  App.entries = (list) => list;
+
+  /** 依分部、集數排序（舊版群組轉換成規格時使用；數字依大小：第2集 在 第10集 前面） */
+  App.sortVolumes = (items) => {
+    const zh = new Intl.Collator("zh-Hant-TW", { numeric: true });
+    const partNum = (s) => {
+      const map = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 };
+      const m = String(s).match(/[一二三四五六七八九十]/);
+      return m ? map[m[0]] : parseInt(String(s).replace(/\D/g, ""), 10) || 0;
+    };
+    return [...items].sort(
+      (a, b) =>
+        partNum(a.part) - partNum(b.part) || zh.compare(a.part, b.part) || zh.compare(a.volume, b.volume) || App.idNum(a.id) - App.idNum(b.id)
+    );
+  };
+
 
   /** 清除商品快取（後台儲存後呼叫） */
   App.clearCache = () => {
@@ -365,9 +520,10 @@
 
   /** 商品搜尋用文字（書名、作者、系列、標籤、出版社、ID） */
   App.searchText = (p) =>
-    [p.id, p.title, p.author, p.series, p.publisher, p.tags.join(" "), p.categories.join(" ")]
-      .join(" ")
-      .toLowerCase();
+    [p.id, p.title, p.author, p.series, p.part, p.volume, p.publisher, p.tags.join(" "), p.categories.join(" "),
+     (p.options || []).map((o) => o.part + " " + o.name).join(" ")]
+          .join(" ")
+          .toLowerCase();
 
   /** 依 ID 排序用的數字（A012 → 12） */
   App.idNum = (id) => parseInt(String(id).replace(/\D/g, ""), 10) || 0;
@@ -426,15 +582,18 @@
     get: () => App.ls.get(CART_KEY, {}),
     count: () => Object.values(App.cart.get()).reduce((a, b) => a + b, 0),
     has: (id) => !!App.cart.get()[id],
-    add(id, n = 1) {
+    /** 加入購物車，最多加到 max（庫存）。回傳實際加入後的數量 */
+    add(id, n = 1, max = 99) {
       const c = App.cart.get();
-      c[id] = Math.min(99, (c[id] || 0) + n);
+      c[id] = Math.min(max, 99, (c[id] || 0) + n);
+      if (c[id] <= 0) delete c[id];
       App.ls.set(CART_KEY, c);
       emit();
+      return c[id] || 0;
     },
-    set(id, qty) {
+    set(id, qty, max = 99) {
       const c = App.cart.get();
-      qty = Math.max(0, Math.min(99, parseInt(qty, 10) || 0));
+      qty = Math.max(0, Math.min(max, 99, parseInt(qty, 10) || 0));
       if (qty) c[id] = qty;
       else delete c[id];
       App.ls.set(CART_KEY, c);
@@ -521,10 +680,50 @@
       : App.coverPlaceholder(p);
 
   /** 書名 + 集數（集數已包含在書名中就不重複） */
-  App.fullTitle = (p) => (p.volume && !p.title.includes(p.volume) ? `${p.title} ${p.volume}` : p.title);
+  App.fullTitle = (p) => {
+    let t = p.title;
+    if (p.part && !t.includes(p.part)) t += " " + p.part;
+    if (p.volume && !t.includes(p.volume)) t += " " + p.volume;
+    return t;
+  };
 
-  /** 商品卡片 HTML */
-  App.card = (p, { rank } = {}) => {
+  /** 價格文字：有規格且價格不同 → NT$100 起 */
+  App.priceText = (p) => (p.priceMax > p.price ? `${App.price(p.price)} 起` : App.price(p.price));
+
+  /** 有規格的商品卡片：顯示價格區間與可選數量，按鈕改為「選擇規格」 */
+  App.variantCard = (p, { rank } = {}) => {
+    const fav = App.fav.has(p.id);
+    const href = `product.html?id=${encodeURIComponent(p.id)}`;
+    const avail = p.options.filter((o) => o.stock > 0).length;
+    const label = p.variants.label || "規格";
+    return `
+<article class="card status-${p.status}" data-id="${App.esc(p.id)}">
+  <a class="card-cover" href="${href}" aria-label="${App.esc(p.title)}">
+    ${App.coverHTML(p)}
+    ${rank ? `<span class="rank rank-${rank}">${rank}</span>` : ""}
+    ${p.status !== "available" ? `<span class="cover-flag">${App.STATUS[p.status].label}</span>` : `<span class="series-flag">📚 ${p.options.length} 種可選</span>`}
+  </a>
+  <div class="card-body">
+    <a class="card-title" href="${href}">${App.esc(p.title)}</a>
+    <div class="card-meta">${App.esc(p.author)} · <span class="vol">${avail} 個可選</span></div>
+    <div class="card-row">
+      <span class="card-price">${App.priceText(p)}</span>
+      ${App.statusBadge(p.status)}
+    </div>
+    <div class="card-actions">
+      <button class="icon-btn fav-btn ${fav ? "on" : ""}" data-fav="${App.esc(p.id)}" aria-pressed="${fav}" aria-label="收藏" title="收藏">${fav ? "❤️" : "🤍"}</button>
+      ${p.status === "sold"
+        ? `<button class="btn btn-sm btn-cart" disabled>已售出</button>`
+        : `<a class="btn btn-sm btn-cart" href="${href}#volumes">📖 選擇${App.esc(label)}</a>`}
+    </div>
+  </div>
+</article>`;
+  };
+
+  /** 商品卡片 HTML（有規格的商品會自動改用 variantCard） */
+  App.card = (p, opts = {}) => {
+    if (p.options && p.options.length) return App.variantCard(p, opts);
+    const { rank } = opts;
     const fav = App.fav.has(p.id);
     const inCart = App.cart.has(p.id);
     return `
@@ -539,7 +738,7 @@
     <div class="card-meta">${App.esc(p.author)}${p.volume ? ` · <span class="vol">${App.esc(p.volume)}</span>` : ""}</div>
     <div class="card-row">
       <span class="card-price">${App.price(p.price)}</span>
-      ${App.statusBadge(p.status)}
+      ${App.statusBadge(p.status)}${p.stock > 1 && p.status !== "sold" ? `<span class="stock-txt">剩 ${p.stock}</span>` : ""}
     </div>
     <div class="card-actions">
       <button class="icon-btn fav-btn ${fav ? "on" : ""}" data-fav="${App.esc(p.id)}" aria-pressed="${fav}" aria-label="收藏" title="收藏">${fav ? "❤️" : "🤍"}</button>
@@ -565,11 +764,11 @@
       e.preventDefault();
       const id = cartBtn.dataset.cart;
       const p = (_memo || []).find((x) => x.id === id);
-      if (App.cart.has(id) && !cartBtn.dataset.addMore) {
-        App.toast("已在購物車中，可到購物車調整數量");
+      if (App.cart.has(id)) {
+        App.toast(p && p.stock > 1 ? `已在購物車中（庫存 ${p.stock}），可到購物車調整數量` : "已在購物車中");
         return;
       }
-      App.cart.add(id, 1);
+      App.cart.add(id, 1, p ? p.stock : 99);
       App.toast(p && p.status === "reserved" ? "🛒 已加入（此商品保留中，可登記候補）" : "🛒 已加入購物車");
     }
   });

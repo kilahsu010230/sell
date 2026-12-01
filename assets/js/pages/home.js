@@ -17,7 +17,9 @@
     shown: PAGE_SIZE,
   };
   let all = [];
+  let ents = [];   // 顯示用項目（同群組合併成一個系列）
   let result = [];
+  const setAll = (list) => { all = list; ents = App.entries(list); };
   const searchCache = new WeakMap(); // 商品 → 搜尋用文字（避免每次重算）
 
   /* ---------- 網址 ↔ 狀態 ---------- */
@@ -42,7 +44,7 @@
   function compute() {
     // 搜尋：空白分隔多個關鍵字，全部都要符合（AND）
     const words = state.q.toLowerCase().split(/\s+/).filter(Boolean);
-    result = all.filter((p) => {
+    result = ents.filter((p) => {
       if (state.cats.size && !p.categories.some((c) => state.cats.has(c))) return false;
       if (state.statuses.size && !state.statuses.has(p.status)) return false;
       if (words.length) {
@@ -70,12 +72,12 @@
   function renderChips() {
     const catCount = {};
     const stCount = { available: 0, reserved: 0, sold: 0 };
-    all.forEach((p) => {
+    ents.forEach((p) => {
       p.categories.forEach((c) => (catCount[c] = (catCount[c] || 0) + 1));
       stCount[p.status]++;
     });
-    // 設定檔的分類 + 資料中出現但沒列在設定檔的分類
-    const cats = [...new Set([...(cfg.categories || []), ...Object.keys(catCount)])];
+    // 設定檔的分類 + 後台新增的分類 + 資料中出現的分類（沒有商品的分類不顯示）
+    const cats = App.categories(all).filter((c) => catCount[c]);
 
     $("#cat-chips").innerHTML =
       `<button class="chip ${state.cats.size ? "" : "on"}" data-cat="" type="button">全部分類</button>` +
@@ -98,7 +100,7 @@
 
   function renderGrid() {
     const grid = $("#grid");
-    $("#count").textContent = `共 ${result.length} 件商品` + (result.length !== all.length ? `（全部 ${all.length}）` : "");
+    $("#count").textContent = `共 ${result.length} 項` + (result.length !== ents.length ? `（全部 ${ents.length}）` : "");
     $("#empty").hidden = result.length > 0;
     grid.innerHTML = result.slice(0, state.shown).map((p) => App.card(p)).join("");
     if (result.length > state.shown) {
@@ -131,7 +133,7 @@
   /* ---------- 熱門收藏 ---------- */
   async function renderHot() {
     const stats = await App.loadFavStats();
-    const top = all
+    const top = ents
       .filter((p) => (stats[p.id] || 0) > 0 && p.status !== "sold")
       .sort((a, b) => stats[b.id] - stats[a.id])
       .slice(0, 10);
@@ -193,9 +195,9 @@
     document.title = `${cfg.siteName}｜二手小說・輕小說・收藏品`;
     bind();
     try {
-      all = await App.loadProducts({
-        onUpdate: (list) => { all = list; update({ resetPage: false }); },
-      });
+      setAll(await App.loadProducts({
+        onUpdate: (list) => { setAll(list); update({ resetPage: false }); },
+      }));
       update();
       renderHot();
     } catch (e) {

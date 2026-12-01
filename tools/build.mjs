@@ -35,6 +35,7 @@ console.log(`📚 ${cfg.siteName}  →  ${SITE || "(未設定 siteUrl)"}`);
 /* ---------- 2. 讀取商品 ---------- */
 const FIELDS = {
   ID: "id", 書名: "title", 作者: "author", 出版社: "publisher", 系列: "series", 集數: "volume",
+  群組: "group", 分部: "part", 庫存: "stock", 規格: "variants",
   分類: "categories", 價格: "price", 狀態: "status", 書況: "condition", 位置: "location",
   封面圖: "cover", 圖片集: "images", 標籤: "tags", 更新時間: "updatedAt", 介紹: "description",
 };
@@ -61,6 +62,16 @@ function parseCSV(text) {
   return rows.filter((r) => r.some((c) => c.trim())).map((r) => Object.fromEntries(head.map((h, i) => [h, r[i] || ""])));
 }
 
+/** 規格（JSON）→ 選項陣列 */
+function parseOptions(v) {
+  try {
+    const o = typeof v === "string" ? (v ? JSON.parse(v) : null) : v;
+    return o && Array.isArray(o.groups) ? o.groups.flatMap((g) => g.options || []) : [];
+  } catch (e) {
+    return [];
+  }
+}
+
 function normalize(row) {
   const p = {};
   for (const [k, v] of Object.entries(row)) p[FIELDS[k] || k] = v;
@@ -71,6 +82,8 @@ function normalize(row) {
     title: str(p.title),
     author: str(p.author),
     volume: str(p.volume),
+    part: str(p.part),
+    options: parseOptions(p.variants),
     price: Number(String(p.price).replace(/[^\d.]/g, "")) || 0,
     status: /reserv|保留/.test(status) ? "reserved" : /sold|售出/.test(status) ? "sold" : "available",
     condition: parseInt(p.condition, 10) || 4,
@@ -148,9 +161,18 @@ fs.writeFileSync(mPath, JSON.stringify(manifest, null, 2));
 
 // 4-3 每件商品的分享頁 p/ID/index.html
 for (const p of products) {
-  const full = p.volume && !p.title.includes(p.volume) ? `${p.title} ${p.volume}` : p.title;
-  const title = `${full}｜NT$${p.price}｜${cfg.siteName}`;
-  const desc = `${p.author ? p.author + "・" : ""}${STATUS[p.status]}・書況${COND[p.condition] || ""}。${plain(p.description).slice(0, 100)}`;
+  let full = p.title;
+  if (p.part && !full.includes(p.part)) full += " " + p.part;
+  if (p.volume && !full.includes(p.volume)) full += " " + p.volume;
+  let title = `${full}｜NT$${p.price}｜${cfg.siteName}`;
+  let desc = `${p.author ? p.author + "・" : ""}${STATUS[p.status]}・書況${COND[p.condition] || ""}。${plain(p.description).slice(0, 100)}`;
+  if (p.options.length) {
+    // 有規格：顯示可選數量與最低價
+    const live = p.options.filter((o) => Number(o.stock) > 0);
+    const min = Math.min(...(live.length ? live : p.options).map((o) => Number(o.price) || 0));
+    title = `${full}（${live.length} 個可選）｜NT$${min} 起｜${cfg.siteName}`;
+    desc = `${p.author ? p.author + "・" : ""}共 ${p.options.length} 個選項，可單買。${plain(p.description).slice(0, 90)}`;
+  }
   const url = `${SITE}/p/${encodeURIComponent(p.id)}/`;
   const target = `../../product.html?id=${encodeURIComponent(p.id)}`;
   const html = `<!DOCTYPE html>

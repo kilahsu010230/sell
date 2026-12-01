@@ -63,6 +63,52 @@ body[data-page="admin"] { padding-bottom: 40px; }
 .form-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px; position: sticky; bottom: 0; background: var(--surface); padding: 10px 0 calc(4px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); }
 .form-actions #delete-btn { margin-right: auto; }
 
+.group-box { border: 1px dashed var(--border); border-radius: 12px; padding: 10px 12px 12px; margin: 0; }
+.group-box legend { padding: 0 6px; font-weight: 700; color: var(--text); }
+.a-row .ctrl .stock-in { width: 64px; }
+.a-row .grp { display: inline-block; padding: 0 6px; border-radius: 6px; background: var(--surface-2); font-size: 11px; margin-right: 4px; }
+#custom-cats button { border: 0; background: none; color: var(--danger); padding: 0 0 0 4px; }
+
+/* 商品規格編輯器（像蝦皮） */
+.switch-row { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; cursor: pointer; font-size: 14px; }
+.switch-row input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); flex: none; }
+#var-box { margin-top: 12px; display: grid; gap: 12px; }
+#var-box[hidden] { display: none; }
+.var-group { border: 1px solid var(--border); border-radius: 12px; padding: 10px; background: var(--surface-2); }
+.var-group-head { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.var-group-head .input { flex: 1; font-weight: 700; }
+.var-row {
+  display: grid; grid-template-columns: 58px 1fr 1fr 1fr 34px; grid-template-areas: "img name name name del" "img price stock cond cond" "img loc loc loc loc";
+  gap: 6px; align-items: center; padding: 8px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); margin-bottom: 6px;
+}
+.var-row.zero { opacity: .6; }
+.var-row .input, .var-row .select { min-height: 34px; padding: 4px 8px; font-size: 13px; }
+.var-row .vr-img { grid-area: img; position: relative; width: 58px; aspect-ratio: 5/7; border-radius: 6px; overflow: hidden; background: var(--surface-2); border: 1px dashed var(--border); cursor: pointer; padding: 0; }
+.var-row .vr-img img { width: 100%; height: 100%; object-fit: cover; }
+.var-row .vr-img .tag-cover { position: absolute; inset: auto 0 0 0; font-size: 9px; text-align: center; background: rgba(0,0,0,.55); color: #fff; }
+.var-row .vr-img.uploading::after { content: "上傳中"; position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0,0,0,.6); color: #fff; font-size: 11px; }
+.var-row [data-f="name"] { grid-area: name; font-weight: 700; }
+.var-row .vr-price { grid-area: price; }
+.var-row .vr-stock { grid-area: stock; }
+.var-row .vr-cond { grid-area: cond; }
+.var-row .vr-f { display: grid; gap: 1px; min-width: 0; }
+.var-row .vr-f small { font-size: 10.5px; color: var(--muted); padding-left: 2px; }
+.var-row .vr-f .input, .var-row .vr-f .select { width: 100%; min-width: 0; }
+.var-row .vr-loc { grid-area: loc; display: flex; gap: 6px; }
+.var-row .vr-loc .input { flex: 1; }
+.var-row .vr-del { grid-area: del; border: 0; background: none; color: var(--danger); font-size: 16px; }
+.var-row .mini { border: 1px solid var(--border); background: var(--surface-2); border-radius: 8px; font-size: 12px; padding: 0 8px; white-space: nowrap; }
+.var-add { display: flex; gap: 6px; flex-wrap: wrap; }
+.var-add .input { flex: 1; min-width: 140px; }
+.var-cols { display: none; }
+@media (min-width: 700px) {
+  .var-row { grid-template-columns: 58px 1.4fr .8fr .7fr 1.2fr 1.4fr 34px; grid-template-areas: "img name price stock cond loc del"; }
+  .var-row .vr-f small { display: none; }
+  .var-cols { display: grid; grid-template-columns: 58px 1.4fr .8fr .7fr 1.2fr 1.4fr 34px; gap: 6px; padding: 0 9px; font-size: 12px; color: var(--muted); }
+}
+.legacy-box { padding: 12px; border-radius: 10px; background: var(--warn-bg); color: var(--warn); font-size: 13px; margin-bottom: 10px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.legacy-box .btn { margin-left: auto; }
+
 /* 批量上傳 */
 .dropzone { display: grid; place-items: center; min-height: 130px; border: 2px dashed var(--border); border-radius: 14px; margin: 12px 0; cursor: pointer; color: var(--muted); text-align: center; padding: 12px; }
 .dropzone.over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }

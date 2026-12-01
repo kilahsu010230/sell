@@ -213,6 +213,40 @@
     "images": "",
     "tags": "徽章,周邊",
     "updatedAt": "2026-11-12 13:00",
-    "description": "5 入一組不拆賣。"
+    "description": "5 入一組不拆賣，共有 3 組。",
+    "stock": 3
+  },
+  {
+    "id": "A013",
+    "title": "沉月之鑰",
+    "author": "範例作者",
+    "publisher": "範例出版",
+    "series": "沉月之鑰",
+    "volume": "",
+    "categories": "輕小說",
+    "price": 100,
+    "status": "available",
+    "condition": 4,
+    "location": "B櫃-第4層",
+    "cover": "assets/sample/cover-2.svg",
+    "images": "assets/sample/back.svg|assets/sample/spine.svg",
+    "tags": "奇幻,冒險",
+    "updatedAt": "2026-12-02 10:00",
+    "description": "## 可單集購買\n\n勾選想要的集數後加入購物車即可，每一集價格、書況各自標示。",
+    "variants": {
+      "label": "集數",
+      "groups": [
+        { "name": "第一部", "options": [
+          { "k": "1", "name": "第1集", "price": 100, "stock": 1, "img": "assets/sample/cover-1.svg", "condition": 4 },
+          { "k": "2", "name": "第3集", "price": 100, "stock": 1, "img": "", "condition": 4 },
+          { "k": "3", "name": "第4集", "price": 100, "stock": 0, "img": "", "condition": 5 },
+          { "k": "4", "name": "第5集", "price": 120, "stock": 1, "img": "assets/sample/cover-3.svg", "condition": 3, "loc": "B櫃-第2層" }
+        ]},
+        { "name": "第二部", "options": [
+          { "k": "5", "name": "第2集", "price": 130, "stock": 2, "img": "assets/sample/detail.svg", "condition": 4 },
+          { "k": "6", "name": "第6集", "price": 130, "stock": 1, "img": "", "condition": 4 }
+        ]}
+      ]
+    }
   }
 ]
