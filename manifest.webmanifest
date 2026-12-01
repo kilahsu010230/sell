@@ -1,0 +1,21 @@
+{
+  "name": "XX二手小說書庫",
+  "short_name": "二手書庫",
+  "description": "個人二手小說、輕小說與收藏品出售",
+  "lang": "zh-Hant-TW",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f5f1",
+  "theme_color": "#0f766e",
+  "icons": [
+    { "src": "assets/img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "assets/img/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "shortcuts": [
+    { "name": "我的收藏", "url": "favorites.html" },
+    { "name": "購物車", "url": "cart.html" }
+  ]
+}

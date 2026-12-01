@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW" data-theme="auto">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>document.documentElement.dataset.theme = localStorage.getItem("theme") || "auto";</script>
+  <title>找不到頁面</title>
+  <meta name="robots" content="noindex">
+  <style>
+    body{font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;background:#f6f5f1;color:#1f1f1d;text-align:center}
+    a{display:inline-block;margin-top:12px;padding:10px 20px;border-radius:999px;background:#0f766e;color:#fff;text-decoration:none}
+    @media (prefers-color-scheme:dark){body{background:#121212;color:#eee}}
+  </style>
+</head>
+<body>
+  <div>
+    <div style="font-size:56px">📭</div>
+    <h1>找不到這個頁面</h1>
+    <p>商品可能已經下架，或網址有誤。</p>
+    <a id="home" href="/">回到首頁</a>
+  </div>
+  <script>
+    // GitHub Pages 專案網址（/repo名稱/）時，回首頁要帶上 repo 名稱
+    var seg = location.pathname.split("/").filter(Boolean)[0];
+    if (location.hostname.endsWith("github.io") && seg) document.getElementById("home").href = "/" + seg + "/";
+  </script>
+</body>
+</html>

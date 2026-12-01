@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW" data-theme="auto">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <script>document.documentElement.dataset.theme = localStorage.getItem("theme") || "auto";</script>
+  <title>後台管理</title>
+  <!-- 後台不要被搜尋引擎收錄 -->
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="assets/img/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/admin.css">
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/core.js"></script>
+  <script src="assets/js/pages/admin.js" defer></script>
+</head>
+<body data-page="admin">
+  <header id="site-header" class="site-header"></header>
+
+  <!-- ========== 登入畫面 ========== -->
+  <main class="container" id="login-view">
+    <form class="panel login-box" id="login-form">
+      <h1>🔐 後台登入</h1>
+      <p class="muted small" id="mode-hint"></p>
+      <label class="field"><span>管理密碼</span>
+        <input class="input" type="password" id="pw" autocomplete="current-password" required autofocus>
+      </label>
+      <button class="btn btn-block" type="submit" id="login-btn">登入</button>
+      <p class="small" id="login-err" style="color:var(--danger)"></p>
+    </form>
+  </main>
+
+  <!-- ========== 後台主畫面 ========== -->
+  <main class="container" id="admin-view" hidden>
+    <div class="mode-banner" id="mode-banner"></div>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab on" data-tab="list" type="button">📚 商品</button>
+      <button class="tab" data-tab="edit" type="button" id="tab-edit">➕ 新增</button>
+      <button class="tab" data-tab="bulk" type="button">🖼️ 批量圖片</button>
+      <button class="tab" data-tab="pick" type="button">📦 揀貨單</button>
+      <button class="tab" data-tab="dash" type="button">📊 儀表板</button>
+      <button class="tab" data-tab="tools" type="button">⚙️ 匯出</button>
+    </nav>
+
+    <!-- ---------- 商品列表 ---------- -->
+    <section class="tab-panel" data-panel="list">
+      <div class="list-tools">
+        <input class="input" id="a-q" type="search" placeholder="搜尋編號、書名、作者、位置…">
+        <select class="select" id="a-status">
+          <option value="">全部狀態</option>
+          <option value="available">🟢 可購買</option>
+          <option value="reserved">🟡 保留中</option>
+          <option value="sold">⚪ 已售出</option>
+        </select>
+        <button class="btn" type="button" id="new-btn">➕ 新增商品</button>
+        <button class="btn btn-ghost" type="button" id="reload-btn" title="重新讀取 Google Sheet">🔄</button>
+      </div>
+      <p class="muted small" id="a-count"></p>
+      <div id="a-list" class="a-list"></div>
+    </section>
+
+    <!-- ---------- 新增 / 編輯 ---------- -->
+    <section class="tab-panel" data-panel="edit" hidden>
+      <form id="edit-form" class="panel edit-form" autocomplete="off">
+        <h2 id="edit-title">新增商品</h2>
+        <div class="form-grid">
+          <label class="field"><span>商品編號 <b>*</b></span>
+            <div class="inline"><input class="input" name="id" required pattern="[A-Za-z0-9_-]+"><button class="btn btn-soft btn-sm" type="button" id="auto-id">自動編號</button></div>
+          </label>
+          <label class="field"><span>售價 <b>*</b></span><input class="input" name="price" type="number" min="0" step="1" inputmode="numeric" required></label>
+          <label class="field span2"><span>書名 <b>*</b></span><input class="input" name="title" required></label>
+          <label class="field"><span>作者</span><input class="input" name="author" list="dl-author"></label>
+          <label class="field"><span>出版社</span><input class="input" name="publisher" list="dl-publisher"></label>
+          <label class="field"><span>系列名稱</span><input class="input" name="series" list="dl-series"></label>
+          <label class="field"><span>集數</span><input class="input" name="volume" placeholder="例：1-3、第5集、全一冊"></label>
+          <div class="field span2"><span>分類（可複選）</span><div class="check-chips" id="cat-checks"></div></div>
+          <label class="field"><span>狀態</span>
+            <select class="select" name="status">
+              <option value="available">🟢 可購買</option>
+              <option value="reserved">🟡 保留中</option>
+              <option value="sold">⚪ 已售出</option>
+            </select>
+          </label>
+          <label class="field"><span>書況</span><select class="select" name="condition" id="cond-select"></select></label>
+          <label class="field span2"><span>存放位置（給家人找書）</span><input class="input" name="location" placeholder="例：A櫃-第5層-A032" list="dl-location"></label>
+          <label class="field span2"><span>標籤（用逗號分隔）</span><input class="input" name="tags" placeholder="古風,全套,首刷"></label>
+        </div>
+
+        <h3>封面圖</h3>
+        <div class="img-editor">
+          <div class="cover-preview" id="cover-preview"></div>
+          <div class="stack">
+            <input class="input" name="cover" placeholder="貼上圖片網址（Google Drive 分享連結 / R2 / 其他）">
+            <label class="btn btn-soft upload-btn">📷 上傳封面<input type="file" accept="image/*" id="cover-file" hidden></label>
+          </div>
+        </div>
+
+        <h3>詳細圖片 <span class="muted small" id="gallery-count"></span></h3>
+        <div class="gallery-editor" id="gallery-editor"></div>
+        <div class="inline" style="margin-top:8px">
+          <input class="input" id="gallery-url" placeholder="貼上圖片網址後按「加入」">
+          <button class="btn btn-soft" type="button" id="gallery-add">加入</button>
+          <label class="btn btn-soft upload-btn">📷 上傳多張<input type="file" accept="image/*" multiple id="gallery-file" hidden></label>
+        </div>
+        <p class="muted small">建議順序：封面 → 書背 → 書側 → 瑕疵照片 → 特裝版內容物。可用 ↑↓ 調整順序。</p>
+
+        <h3>商品介紹（支援 Markdown）</h3>
+        <div class="md-editor">
+          <textarea class="input" name="description" rows="8" placeholder="## 書況說明&#10;- 只看過一次&#10;- **書衣完整**"></textarea>
+          <div class="md md-preview" id="md-preview"></div>
+        </div>
+
+        <div class="form-actions">
+          <button class="btn btn-ghost" type="button" id="cancel-edit">取消</button>
+          <button class="btn btn-danger" type="button" id="delete-btn" hidden>🗑️ 刪除</button>
+          <button class="btn" type="submit" id="save-btn">💾 儲存</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ---------- 批量圖片上傳 ---------- -->
+    <section class="tab-panel" data-panel="bulk" hidden>
+      <div class="panel">
+        <h2>🖼️ 批量圖片上傳</h2>
+        <p class="small">依照<b>檔名</b>自動對應商品，一次上傳整批照片：</p>
+        <ul class="small">
+          <li><code>A001.jpg</code>、<code>A001-cover.jpg</code>、<code>A001-0.jpg</code> → A001 的<b>封面</b></li>
+          <li><code>A001-1.jpg</code>、<code>A001-2.jpg</code>… → A001 的<b>詳細圖</b>（依數字排序，加在原有圖片後面）</li>
+        </ul>
+        <label class="dropzone" id="dropzone">
+          <input type="file" accept="image/*" multiple id="bulk-file" hidden>
+          <span>📂 點這裡選擇照片，或把照片拖曳到這裡</span>
+        </label>
+        <label class="small"><input type="checkbox" id="bulk-replace"> 詳細圖改為「取代」原有圖片（預設為加在後面）</label>
+        <div id="bulk-preview"></div>
+        <button class="btn" type="button" id="bulk-start" hidden>⬆️ 開始上傳</button>
+        <div class="progress" id="bulk-progress" hidden><div></div></div>
+      </div>
+    </section>
+
+    <!-- ---------- 揀貨單 ---------- -->
+    <section class="tab-panel" data-panel="pick" hidden>
+      <div class="panel stack">
+        <h2>📦 揀貨單（給家人出貨用）</h2>
+        <p class="small muted">把買家傳來的「我想購買以下商品…」整段貼上，系統會抓出商品編號，依存放位置排序。</p>
+        <textarea class="input" id="pick-input" rows="5" placeholder="我想購買以下商品：&#10;A001 天官賜福 1-3&#10;A002 魔道祖師 1-4&#10;總金額：&#10;NT$1550"></textarea>
+        <div id="pick-result"></div>
+      </div>
+    </section>
+
+    <!-- ---------- 儀表板 ---------- -->
+    <section class="tab-panel" data-panel="dash" hidden>
+      <div id="dash"></div>
+    </section>
+
+    <!-- ---------- 匯出 / 工具 ---------- -->
+    <section class="tab-panel" data-panel="tools" hidden>
+      <div class="panel stack">
+        <h2>⚙️ 匯出與工具</h2>
+        <button class="btn btn-soft" type="button" id="export-csv">⬇️ 下載 CSV（可匯入 Google Sheet）</button>
+        <button class="btn btn-soft" type="button" id="export-json">⬇️ 下載 products.json（純靜態模式用）</button>
+        <button class="btn btn-soft" type="button" id="print-all">📄 列印完整庫存表（含位置）</button>
+        <button class="btn btn-ghost" type="button" id="reset-demo" hidden>↩️ 還原示範資料</button>
+        <button class="btn btn-ghost" type="button" id="logout">🚪 登出</button>
+        <p class="small muted" id="tools-hint"></p>
+      </div>
+    </section>
+  </main>
+
+  <!-- 共用資料清單（輸入時自動提示既有的作者、出版社…） -->
+  <datalist id="dl-author"></datalist><datalist id="dl-publisher"></datalist>
+  <datalist id="dl-series"></datalist><datalist id="dl-location"></datalist>
+  <div id="print-area"></div>
+</body>
+</html>

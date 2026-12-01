@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW" data-theme="auto">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- 先套用深色模式設定，避免畫面閃白 -->
+  <script>document.documentElement.dataset.theme = localStorage.getItem("theme") || "auto";</script>
+
+  <!-- SEO / 分享預覽（網站名稱請改 assets/js/config.js；這裡的文字由 tools/build.mjs 部署時自動替換） -->
+  <title>XX二手小說書庫｜二手小說・輕小說・收藏品</title>
+  <meta name="description" content="個人二手小說、輕小說、BL小說、漫畫與收藏周邊出售。">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="XX二手小說書庫">
+  <meta property="og:description" content="個人二手小說、輕小說、BL小說、漫畫與收藏周邊出售。">
+  <meta property="og:image" content="assets/img/og-default.png">
+  <meta property="og:locale" content="zh_TW">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#0f766e">
+  <link rel="icon" href="assets/img/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/img/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/core.js"></script>
+  <script src="assets/js/pages/home.js" defer></script>
+</head>
+<body data-page="home">
+  <header id="site-header" class="site-header"></header>
+
+  <main class="container">
+    <!-- 主視覺 + 搜尋 -->
+    <section class="hero">
+      <h1 id="hero-title">XX二手小說書庫</h1>
+      <p id="hero-desc">慢慢逛，挑好後加入購物車，再一鍵用 LINE 傳給我 📮</p>
+      <div class="search-box" role="search">
+        <span class="s-icon" aria-hidden="true">🔍</span>
+        <label for="q" class="sr-only">搜尋</label>
+        <input id="q" type="search" placeholder="搜尋書名、作者、系列、標籤…" autocomplete="off" enterkeyhint="search">
+        <button class="s-clear" id="q-clear" type="button" aria-label="清除搜尋" hidden>✕</button>
+      </div>
+    </section>
+
+    <!-- 熱門收藏排行榜（有 Apps Script 才會顯示） -->
+    <section id="hot" hidden>
+      <div class="section-title"><h2>🔥 熱門收藏</h2><span class="muted small">大家最常收藏的商品</span></div>
+      <div class="h-scroll" id="hot-list"></div>
+    </section>
+
+    <!-- 篩選 -->
+    <section class="filters" aria-label="篩選">
+      <div class="chip-row" id="cat-chips" aria-label="分類（可複選）"></div>
+      <div class="chip-row" id="status-chips" aria-label="狀態（可複選）"></div>
+    </section>
+
+    <div class="toolbar">
+      <span class="count" id="count">載入中…</span>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="btn btn-ghost btn-sm" id="print-btn" type="button" title="把目前篩選結果匯出成 PDF">📄 匯出書單</button>
+        <label class="sr-only" for="sort">排序</label>
+        <select id="sort" class="select">
+          <option value="new">最新上架</option>
+          <option value="price-asc">價格低到高</option>
+          <option value="price-desc">價格高到低</option>
+          <option value="author">作者</option>
+          <option value="title">書名</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="grid" class="grid" aria-live="polite">
+      <!-- 載入中的骨架畫面 -->
+      <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+    </div>
+    <div id="empty" class="empty" hidden>
+      <div class="big">📭</div>
+      <p>找不到符合條件的商品</p>
+      <button class="btn btn-ghost" id="reset-btn" type="button">清除所有篩選</button>
+    </div>
+
+    <p style="text-align:center;margin-top:24px">
+      <button class="btn btn-soft btn-sm install-btn" type="button" onclick="App.install()" hidden>📲 安裝到手機桌面</button>
+    </p>
+  </main>
+
+  <button class="icon-btn to-top" id="to-top" type="button" aria-label="回到頂端">↑</button>
+  <footer id="site-footer" class="site-footer"></footer>
+  <div id="print-area"></div>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW" data-theme="auto">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <script>document.documentElement.dataset.theme = localStorage.getItem("theme") || "auto";</script>
+  <title>我的收藏</title>
+  <meta name="robots" content="noindex">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#0f766e">
+  <link rel="icon" href="assets/img/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/img/icon-192.png">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/core.js"></script>
+  <script src="assets/js/pages/favorites.js" defer></script>
+</head>
+<body data-page="favorites">
+  <header id="site-header" class="site-header"></header>
+
+  <main class="container">
+    <h1 class="page-title">❤️ 我的收藏 <span class="muted small" id="fav-count"></span>
+      <span class="actions">
+        <button class="btn btn-sm" id="all-cart-btn" type="button" hidden>🛒 全部加入購物車</button>
+        <button class="btn btn-ghost btn-sm" id="print-btn" type="button" hidden>📄 匯出 PDF</button>
+      </span>
+    </h1>
+    <p class="muted small" style="margin-top:-6px">收藏只存在這台裝置的瀏覽器，不需登入，關掉網頁也不會消失。</p>
+
+    <div id="grid" class="grid"></div>
+    <div id="empty" class="empty" hidden>
+      <div class="big">🤍</div>
+      <p>還沒有收藏任何商品</p>
+      <a class="btn" href="./">去逛逛</a>
+    </div>
+    <p style="text-align:center;margin-top:20px"><button class="btn btn-ghost btn-sm" id="clear-btn" type="button" hidden>清空收藏</button></p>
+  </main>
+
+  <footer id="site-footer" class="site-footer"></footer>
+  <div id="print-area"></div>
+</body>
+</html>

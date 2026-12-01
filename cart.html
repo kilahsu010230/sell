@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW" data-theme="auto">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <script>document.documentElement.dataset.theme = localStorage.getItem("theme") || "auto";</script>
+  <title>購物車</title>
+  <meta name="robots" content="noindex">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#0f766e">
+  <link rel="icon" href="assets/img/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/img/icon-192.png">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/core.js"></script>
+  <script src="assets/js/pages/cart.js" defer></script>
+</head>
+<body data-page="cart">
+  <header id="site-header" class="site-header"></header>
+
+  <main class="container">
+    <h1 class="page-title">🛒 購物車
+      <span class="actions">
+        <button class="btn btn-ghost btn-sm" id="print-btn" type="button" hidden>📄 匯出 PDF</button>
+        <button class="btn btn-ghost btn-sm" id="clear-btn" type="button" hidden>清空</button>
+      </span>
+    </h1>
+
+    <div id="cart-root"><div class="skeleton" style="aspect-ratio:auto;height:240px"></div></div>
+  </main>
+
+  <footer id="site-footer" class="site-footer"></footer>
+  <div id="print-area"></div>
+</body>
+</html>
