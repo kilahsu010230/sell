@@ -28,7 +28,7 @@ window.SITE_CONFIG = {
   // 1) Google Apps Script 網址（推薦：可讀可寫，後台能直接改 Google Sheet、上傳圖片）
   //    部署 apps-script/Code.gs 後取得，長得像：
   //    "https://script.google.com/macros/s/AKfycb..../exec"
-  appsScriptUrl: "https://script.google.com/macros/s/AKfycbyshC7HHQENqVgxw28K8gtGpeIyC2NWWRy1luaroDtXpfJBPhowgeOnSG-Pqc2h_b33/exec",
+  appsScriptUrl: "https://script.google.com/macros/s/AKfycbxbdOV8xJs1l1oSitlmjH42_yx3lF-HEigIl-Wnf5q7Z6iwkh9b_sgtQXuEz6jZ-4KD/exec",
 
   // 2) Google Sheet「發佈到網路」的 CSV 網址（唯讀：只能在 Google Sheet 裡改資料）
   //    例："https://docs.google.com/spreadsheets/d/e/2PACX-..../pub?gid=0&single=true&output=csv"
