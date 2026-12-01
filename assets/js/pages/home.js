@@ -187,6 +187,9 @@
   async function init() {
     readURL();
     $("#hero-title").textContent = cfg.siteName;
+    // 首頁副標題：優先用 heroSubtitle，沒填就用 siteDescription
+    const sub = cfg.heroSubtitle || cfg.siteDescription;
+    if (sub) $("#hero-desc").textContent = sub;
     document.title = `${cfg.siteName}｜二手小說・輕小說・收藏品`;
     bind();
     try {
