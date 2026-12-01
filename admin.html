@@ -115,7 +115,7 @@
           </div>
           <div id="var-groups"></div>
           <button class="btn btn-ghost btn-sm" type="button" id="var-add-group">＋ 新增分部（例：第二部）</button>
-          <p class="small muted">・預覽圖：點選項左邊的圖片上傳；沒上傳的選項，買家看到的是封面圖。<br>
+          <p class="small muted">・預覽圖：點選項左邊的圖片上傳；沒上傳的選項，買家看到的是封面圖。買家點選項上的縮圖可以放大檢視。<br>
             ・庫存 0 的選項會變灰無法選；全部選項庫存都是 0 時，整個商品自動變「已售出」。<br>
             ・位置（選填）只有後台看得到，沒填就用商品的存放位置。</p>
           <input type="file" accept="image/*" id="var-file" hidden>
@@ -130,7 +130,8 @@
           </div>
         </div>
 
-        <h3>詳細圖片 <span class="muted small" id="gallery-count"></span></h3>
+        <h3>補充圖片 <span class="muted small" id="gallery-count"></span></h3>
+        <p class="muted small" style="margin-top:-4px">商品頁大圖區的顯示順序：封面 → 這裡的補充圖片 → 各規格選項的預覽圖（買家可左右滑動瀏覽，不會跟著選項切換）。</p>
         <div class="gallery-editor" id="gallery-editor"></div>
         <div class="inline" style="margin-top:8px">
           <input class="input" id="gallery-url" placeholder="貼上圖片網址後按「加入」">
@@ -160,13 +161,13 @@
         <p class="small">依照<b>檔名</b>自動對應商品，一次上傳整批照片：</p>
         <ul class="small">
           <li><code>A001.jpg</code>、<code>A001-cover.jpg</code>、<code>A001-0.jpg</code> → A001 的<b>封面</b></li>
-          <li><code>A001-1.jpg</code>、<code>A001-2.jpg</code>… → A001 的<b>詳細圖</b>（依數字排序，加在原有圖片後面）</li>
+          <li><code>A001-1.jpg</code>、<code>A001-2.jpg</code>… → A001 的<b>補充圖片</b>（依數字排序，加在原有圖片後面）</li>
         </ul>
         <label class="dropzone" id="dropzone">
           <input type="file" accept="image/*" multiple id="bulk-file" hidden>
           <span>📂 點這裡選擇照片，或把照片拖曳到這裡</span>
         </label>
-        <label class="small"><input type="checkbox" id="bulk-replace"> 詳細圖改為「取代」原有圖片（預設為加在後面）</label>
+        <label class="small"><input type="checkbox" id="bulk-replace"> 補充圖片改為「取代」原有圖片（預設為加在後面）</label>
         <div id="bulk-preview"></div>
         <button class="btn" type="button" id="bulk-start" hidden>⬆️ 開始上傳</button>
         <div class="progress" id="bulk-progress" hidden><div></div></div>

@@ -160,7 +160,8 @@ ${relatedHTML(all, p)}`;
    * 有規格的商品（選項：獨立價格／庫存／預覽圖）
    * ================================================================= */
   function renderVariants(p, all, preKey) {
-    // 輪播：封面 → 詳細圖 → 各選項的預覽圖
+    // 主圖輪播順序：封面 → 補充圖片（後台另外上傳）→ 各選項的預覽圖。
+    // 主圖只供滑動瀏覽，不會跟著選項切換；選項照片點選項上的縮圖放大看。
     images = uniq([p.cover, ...p.images, ...p.options.map((o) => o.img)]);
     setMeta(p);
     const fav = App.fav.has(p.id);
@@ -172,9 +173,10 @@ ${relatedHTML(all, p)}`;
       const inCart = App.cart.has(o.key);
       const thumb = o.img || p.cover; // 沒有預覽圖 → 顯示封面
       const note = soldOut ? "已售完" : inCart ? "✓ 已在購物車" : o.stock > 1 ? `庫存 ${o.stock}` : "剩 1 件";
+      const zoomIdx = thumb ? images.indexOf(thumb) : -1;
       return `<label class="vol-chip ${soldOut ? "sold" : ""} ${inCart ? "incart" : ""}" data-key="${esc(o.key)}">
         <input type="checkbox" value="${esc(o.key)}" ${soldOut || inCart ? "disabled" : ""} ${preKey === o.key && !soldOut && !inCart ? "checked" : ""}>
-        <span class="vthumb">${thumb ? `<img src="${esc(App.img(thumb, 200))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="__imgErr(this)">` : App.coverPlaceholder(p)}</span>
+        <span class="vthumb" ${zoomIdx >= 0 ? `data-zoom="${zoomIdx}" title="點圖放大"` : ""}>${thumb ? `<img src="${esc(App.img(thumb, 200))}" alt="${esc(o.name)}" loading="lazy" referrerpolicy="no-referrer" onerror="__imgErr(this)"><span class="zoom-ic" aria-hidden="true">🔍</span>` : App.coverPlaceholder(p)}</span>
         <span class="v">${esc(o.name)}</span>
         <span class="p">${App.price(o.price)}</span>
         <span class="c">${App.stars(o.condition)}</span>
@@ -194,7 +196,6 @@ ${relatedHTML(all, p)}`;
       ${groups
         .map((g) => `<div class="vol-part">${g.name ? `<h4>${esc(g.name)}</h4>` : ""}<div class="vol-grid">${g.options.map(chip).join("")}</div></div>`)
         .join("")}
-      <div class="vol-preview" id="vol-preview"></div>
       <div class="vol-summary">
         <span class="sel" id="vol-sel">尚未選擇</span>
         <button class="btn" type="button" id="vol-add" disabled>🛒 加入購物車</button>
@@ -211,19 +212,6 @@ ${relatedHTML(all, p)}`;
     const optOf = (key) => p.options.find((o) => o.key === key);
     const checked = () => $$("input:checked", picker).map((c) => optOf(c.value));
 
-    /** 顯示選項預覽：主圖切到該選項的預覽圖（沒有就顯示封面），下方顯示選項資訊 */
-    const preview = (o) => {
-      const idx = images.indexOf(o.img || p.cover);
-      galleryGo(idx < 0 ? 0 : idx);
-      $("#vol-preview").innerHTML = `
-        <span class="vthumb">${o.img || p.cover ? `<img src="${esc(App.img(o.img || p.cover, 300))}" alt="" referrerpolicy="no-referrer" onerror="__imgErr(this)">` : App.coverPlaceholder(p)}</span>
-        <div><b>${esc([o.part, o.name].filter(Boolean).join(" "))}</b>
-          <div class="p">${App.price(o.price)}</div>
-          <div class="small"><span class="stars">${App.stars(o.condition)}</span> ${esc(cfg.conditions[o.condition] || "")}</div>
-          <div class="small muted">${o.stock > 0 ? `庫存 ${o.stock}` : "已售完"}${o.img ? "" : "・此選項使用封面圖"}</div>
-        </div>`;
-    };
-
     const updateSel = () => {
       const sel = checked();
       const sum = sel.reduce((s, o) => s + o.price, 0);
@@ -233,23 +221,13 @@ ${relatedHTML(all, p)}`;
       if (sbBtn) sbBtn.textContent = sel.length ? `🛒 加入 ${sel.length} 個` : `📖 選擇${label}`;
     };
 
-    picker.addEventListener("change", (e) => {
-      const o = e.target.value && optOf(e.target.value);
-      if (o) preview(o);
-      updateSel();
-    });
-    // 桌機：滑鼠移到選項上就預覽（包含已售完的選項）
-    picker.addEventListener("mouseover", (e) => {
-      const chipEl = e.target.closest(".vol-chip");
-      if (chipEl && chipEl.dataset.key !== picker._hover) {
-        picker._hover = chipEl.dataset.key;
-        preview(optOf(chipEl.dataset.key));
-      }
-    });
-    // 手機：點已售完／已在購物車的選項也能看預覽
+    picker.addEventListener("change", updateSel);
+    // 點選項上的縮圖 → 放大檢視（不會勾選；已售完的選項也能看）
     picker.addEventListener("click", (e) => {
-      const chipEl = e.target.closest(".vol-chip.sold, .vol-chip.incart");
-      if (chipEl) preview(optOf(chipEl.dataset.key));
+      const z = e.target.closest("[data-zoom]");
+      if (!z) return;
+      e.preventDefault(); // 阻止 label 預設的勾選行為
+      openLightbox(+z.dataset.zoom);
     });
 
     $("#vol-all").addEventListener("click", () => {
@@ -264,9 +242,18 @@ ${relatedHTML(all, p)}`;
     const addSelected = () => {
       const sel = checked();
       if (!sel.length) return picker.scrollIntoView({ behavior: "smooth" });
-      sel.forEach((o) => App.cart.add(o.key, 1, o.stock));
+      sel.forEach((o) => {
+        App.cart.add(o.key, 1, o.stock);
+        // 原地標示「已在購物車」（不重畫整頁，避免畫面跳動）
+        const chipEl = picker.querySelector(`.vol-chip[data-key="${o.key}"]`);
+        const input = chipEl.querySelector("input");
+        input.checked = false;
+        input.disabled = true;
+        chipEl.classList.add("incart");
+        chipEl.querySelector("small").textContent = "✓ 已在購物車";
+      });
+      updateSel();
       App.toast(`🛒 已加入 ${sel.length} 個${p.status === "reserved" ? "（候補）" : ""}`);
-      renderVariants(p, all, null); // 重畫：已加入的選項標示「已在購物車」
     };
     $("#vol-add").addEventListener("click", addSelected);
 
@@ -279,9 +266,10 @@ ${relatedHTML(all, p)}`;
     bindCopy(`${p.title}（${p.options.filter((o) => o.stock > 0).length} 個可選）`, p.id);
     bindGallery();
     updateSel();
-    const pre = preKey && optOf(preKey);
-    if (pre) preview(pre);
-    if (location.hash === "#volumes" || pre) setTimeout(() => picker.scrollIntoView({ behavior: "smooth" }), 200);
+    // 只有從「選擇集數」按鈕或單一選項連結進來時，才捲到選項區（一次）
+    if (location.hash === "#volumes" || (preKey && optOf(preKey))) {
+      setTimeout(() => picker.scrollIntoView({ behavior: "smooth", block: "start" }), 200);
+    }
   }
 
   /* ---------- 小工具 ---------- */
@@ -316,8 +304,9 @@ ${relatedHTML(all, p)}`;
         current = Math.round(slides.scrollLeft / slides.clientWidth);
         if ($("#g-counter")) $("#g-counter").textContent = `${current + 1} / ${images.length}`;
         $$("#thumbs button").forEach((b, i) => b.classList.toggle("on", i === current));
-        const on = $("#thumbs button.on");
-        if (on) on.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+        // 只水平捲動縮圖列（scrollIntoView 會連整個頁面一起上下捲，造成畫面亂跳）
+        const on = $("#thumbs button.on"), strip = $("#thumbs");
+        if (on && strip) strip.scrollTo({ left: on.offsetLeft - strip.clientWidth / 2 + on.clientWidth / 2, behavior: "smooth" });
       }, 60),
       { passive: true }
     );
@@ -342,7 +331,14 @@ ${relatedHTML(all, p)}`;
     lbIndex = (i + images.length) % images.length;
     lbImg.classList.remove("zoomed");
     lbImg.referrerPolicy = "no-referrer";
+    // 切換時先模糊，新圖載入完成再清晰，比較不暈
+    lbImg.classList.add("swap");
+    clearTimeout(lbImg._t);
+    const clear = () => { clearTimeout(lbImg._t); lbImg._t = setTimeout(() => lbImg.classList.remove("swap"), 60); };
+    lbImg.onload = lbImg.onerror = clear;
     lbImg.src = App.img(images[lbIndex], 2000);
+    if (lbImg.complete) clear(); // 已快取的圖片可能不會再觸發 onload
+    else lbImg._t = setTimeout(() => lbImg.classList.remove("swap"), 1500); // 保險：最多模糊 1.5 秒
     $("#lb-count").textContent = `${lbIndex + 1} / ${images.length}`;
     $("#lb-prev").hidden = $("#lb-next").hidden = images.length < 2;
   }
