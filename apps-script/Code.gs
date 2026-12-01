@@ -31,7 +31,7 @@
  */
 
 /** 後端版本（網站後台會檢查，版本太舊時禁止儲存規格，避免資料遺失） */
-const BACKEND_VERSION = 3;
+const BACKEND_VERSION = 4; // v4：新增「補充圖片」欄
 
 /** 工作表名稱 */
 const SHEET_NAME = "Products";
@@ -60,7 +60,8 @@ const FIELDS = [
   ["書況", "condition"],
   ["位置", "location"],
   ["封面圖", "cover"],
-  ["圖片集", "images"],
+  ["圖片集", "images"],   // 細節圖（商品頁下方）
+  ["補充圖片", "extras"], // 補充圖片（商品頁大圖輪播，封面之後）
   ["標籤", "tags"],
   ["更新時間", "updatedAt"],
   ["介紹", "description"],
@@ -381,7 +382,7 @@ function toRow_(p, head) {
     let v = p[en];
     if (v == null) v = "";
     if (en === "variants") return v && typeof v === "object" ? JSON.stringify(v) : String(v);
-    if (Array.isArray(v)) v = v.join(en === "images" ? "|" : ",");
+    if (Array.isArray(v)) v = v.join(en === "images" || en === "extras" ? "|" : ",");
     if (en === "stock") return v === "" ? 1 : Math.max(0, parseInt(v, 10) || 0);
     if (NUMERIC.indexOf(en) >= 0) v = Number(v) || 0;
     if (en === "status") v = ["available", "reserved", "sold"].indexOf(v) >= 0 ? v : "available";

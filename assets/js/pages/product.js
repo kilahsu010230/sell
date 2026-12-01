@@ -107,6 +107,10 @@
     return `
     ${shareRow(p.id)}
     ${p.description ? `<div class="panel" style="margin-top:18px"><h2>商品介紹</h2><div class="md">${App.markdown(p.description)}</div></div>` : ""}
+    ${p.images.length ? `<div class="panel" style="margin-top:14px"><h2>商品細節圖 <span class="muted small">（${p.images.length} 張，點圖放大）</span></h2>
+      <div class="detail-grid" id="details">${p.images
+        .map((u, i) => `<button type="button" data-detail="${i}" aria-label="放大細節圖 ${i + 1}"><img src="${esc(App.img(u, 500))}" alt="${esc(p.title)} 細節圖 ${i + 1}" loading="lazy" referrerpolicy="no-referrer" onerror="__imgErr(this)"></button>`)
+        .join("")}</div></div>` : ""}
     ${tags ? `<div style="margin-top:14px">${tags}</div>` : ""}
   </section>
 </div>
@@ -130,7 +134,7 @@ ${relatedHTML(all, p)}`;
    * 一般商品
    * ================================================================= */
   function renderSingle(p, all) {
-    images = uniq([p.cover, ...p.images]);
+    images = uniq([p.cover, ...p.extras]); // 大圖：封面 → 補充圖片（細節圖在下方）
     setMeta(p);
     const fav = App.fav.has(p.id);
     const cartBtn = (cls = "") =>
@@ -160,9 +164,10 @@ ${relatedHTML(all, p)}`;
    * 有規格的商品（選項：獨立價格／庫存／預覽圖）
    * ================================================================= */
   function renderVariants(p, all, preKey) {
-    // 主圖輪播順序：封面 → 補充圖片（後台另外上傳）→ 各選項的預覽圖。
+    // 主圖輪播順序：封面 → 補充圖片（後台另外上傳的「補充圖片」）→ 各選項的預覽圖。
+    // 細節圖不放在這裡（顯示在下方「商品細節圖」區）。
     // 主圖只供滑動瀏覽，不會跟著選項切換；選項照片點選項上的縮圖放大看。
-    images = uniq([p.cover, ...p.images, ...p.options.map((o) => o.img)]);
+    images = uniq([p.cover, ...p.extras, ...p.options.map((o) => o.img)]);
     setMeta(p);
     const fav = App.fav.has(p.id);
     const label = p.variants.label || "規格";
@@ -323,11 +328,21 @@ ${relatedHTML(all, p)}`;
     });
   }
 
+  // 細節圖：點圖放大（在燈箱裡只瀏覽細節圖）
+  document.addEventListener("click", (e) => {
+    const d = e.target.closest("[data-detail]");
+    if (!d || !currentProduct) return;
+    openLightbox(+d.dataset.detail, currentProduct.images);
+  });
+  let currentProduct = null;
+
   /* ---------- 燈箱（點圖放大） ---------- */
   const lb = $("#lightbox");
   const lbImg = $("#lb-img");
   let lbIndex = 0;
+  let lbList = []; // 目前燈箱瀏覽的圖片清單（大圖輪播 或 細節圖）
   function showLb(i) {
+    const images = lbList;
     lbIndex = (i + images.length) % images.length;
     lbImg.classList.remove("zoomed");
     lbImg.referrerPolicy = "no-referrer";
@@ -342,7 +357,8 @@ ${relatedHTML(all, p)}`;
     $("#lb-count").textContent = `${lbIndex + 1} / ${images.length}`;
     $("#lb-prev").hidden = $("#lb-next").hidden = images.length < 2;
   }
-  function openLightbox(i) {
+  function openLightbox(i, list = images) {
+    lbList = list;
     showLb(i);
     lb.classList.add("open");
     document.body.style.overflow = "hidden";
@@ -381,6 +397,7 @@ ${relatedHTML(all, p)}`;
       preKey = id;
     }
     if (!p) return false;
+    currentProduct = p;
     if (p.options.length) renderVariants(p, all, preKey);
     else renderSingle(p, all);
     return true;

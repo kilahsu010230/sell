@@ -230,6 +230,7 @@
     "location": "B櫃-第4層",
     "cover": "assets/sample/cover-2.svg",
     "images": "assets/sample/back.svg|assets/sample/spine.svg",
+    "extras": "assets/sample/cover-1.svg",
     "tags": "奇幻,冒險",
     "updatedAt": "2026-12-02 10:00",
     "description": "## 可單集購買\n\n勾選想要的集數後加入購物車即可，每一集價格、書況各自標示。",

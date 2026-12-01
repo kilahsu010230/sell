@@ -135,7 +135,8 @@
     ["書況", "condition"],
     ["位置", "location"],
     ["封面圖", "cover"],
-    ["圖片集", "images"],
+    ["圖片集", "images"],   // 細節圖：顯示在商品頁下方「商品細節圖」區
+    ["補充圖片", "extras"], // 補充圖片：顯示在商品頁大圖輪播（封面之後）
     ["標籤", "tags"],
     ["更新時間", "updatedAt"],
     ["介紹", "description"],
@@ -304,7 +305,8 @@
     if (p.stock === 0) p.status = "sold"; // 總庫存 0 → 整個商品變已售出
     p.location = String(p.location).trim();
     p.cover = String(p.cover).trim();
-    p.images = splitList(p.images, /[\s|]+/).slice(0, cfg.maxGalleryImages || 10);
+    p.images = splitList(p.images, /[\s|]+/).slice(0, cfg.maxGalleryImages || 30);
+    p.extras = splitList(p.extras, /[\s|]+/).slice(0, cfg.maxGalleryImages || 30);
     p.tags = splitList(p.tags);
     p.updatedAt = String(p.updatedAt || "").trim();
     p.description = String(p.description || "");
@@ -348,7 +350,7 @@
         App.FIELDS.map(([, en]) => {
           let v = p[en];
           if (en === "categories" || en === "tags") v = (v || []).join(",");
-          if (en === "images") v = (v || []).join("|");
+          if (en === "images" || en === "extras") v = (v || []).join("|");
           if (en === "variants") v = v ? JSON.stringify(v) : "";
           return q(v);
         }).join(",")

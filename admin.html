@@ -130,15 +130,23 @@
           </div>
         </div>
 
-        <h3>補充圖片 <span class="muted small" id="gallery-count"></span></h3>
-        <p class="muted small" style="margin-top:-4px">商品頁大圖區的顯示順序：封面 → 這裡的補充圖片 → 各規格選項的預覽圖（買家可左右滑動瀏覽，不會跟著選項切換）。</p>
+        <h3>補充圖片（大圖區）<span class="muted small" id="extras-count"></span></h3>
+        <p class="muted small" style="margin-top:-4px">顯示在商品頁<b>上方大圖輪播</b>，順序：封面 → 補充圖片 → 各規格選項的預覽圖（買家左右滑動瀏覽，不會跟著選項切換）。</p>
+        <div class="gallery-editor" id="extras-editor"></div>
+        <div class="inline" style="margin-top:8px">
+          <input class="input" id="extras-url" placeholder="貼上圖片網址後按「加入」">
+          <button class="btn btn-soft" type="button" id="extras-add">加入</button>
+          <label class="btn btn-soft upload-btn">📷 上傳多張<input type="file" accept="image/*" multiple id="extras-file" hidden></label>
+        </div>
+
+        <h3>細節圖（下方細節區）<span class="muted small" id="gallery-count"></span></h3>
+        <p class="muted small" style="margin-top:-4px">顯示在商品頁<b>下方「商品細節圖」區</b>（不會出現在大圖輪播），買家點圖可放大。建議：書背 → 書側 → 瑕疵照片 → 特裝版內容物。可用 ↑↓ 調整順序。</p>
         <div class="gallery-editor" id="gallery-editor"></div>
         <div class="inline" style="margin-top:8px">
           <input class="input" id="gallery-url" placeholder="貼上圖片網址後按「加入」">
           <button class="btn btn-soft" type="button" id="gallery-add">加入</button>
           <label class="btn btn-soft upload-btn">📷 上傳多張<input type="file" accept="image/*" multiple id="gallery-file" hidden></label>
         </div>
-        <p class="muted small">建議順序：封面 → 書背 → 書側 → 瑕疵照片 → 特裝版內容物。可用 ↑↓ 調整順序。</p>
 
         <h3>商品介紹（支援 Markdown）</h3>
         <div class="md-editor">
@@ -161,13 +169,13 @@
         <p class="small">依照<b>檔名</b>自動對應商品，一次上傳整批照片：</p>
         <ul class="small">
           <li><code>A001.jpg</code>、<code>A001-cover.jpg</code>、<code>A001-0.jpg</code> → A001 的<b>封面</b></li>
-          <li><code>A001-1.jpg</code>、<code>A001-2.jpg</code>… → A001 的<b>補充圖片</b>（依數字排序，加在原有圖片後面）</li>
+          <li><code>A001-1.jpg</code>、<code>A001-2.jpg</code>… → A001 的<b>細節圖</b>（依數字排序，加在原有圖片後面）</li>
         </ul>
         <label class="dropzone" id="dropzone">
           <input type="file" accept="image/*" multiple id="bulk-file" hidden>
           <span>📂 點這裡選擇照片，或把照片拖曳到這裡</span>
         </label>
-        <label class="small"><input type="checkbox" id="bulk-replace"> 補充圖片改為「取代」原有圖片（預設為加在後面）</label>
+        <label class="small"><input type="checkbox" id="bulk-replace"> 細節圖改為「取代」原有圖片（預設為加在後面）</label>
         <div id="bulk-preview"></div>
         <button class="btn" type="button" id="bulk-start" hidden>⬆️ 開始上傳</button>
         <div class="progress" id="bulk-progress" hidden><div></div></div>

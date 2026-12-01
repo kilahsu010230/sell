@@ -357,6 +357,11 @@ a.tag:hover { color: var(--accent); }
 .lightbox img.zoomed { transform: scale(2); cursor: zoom-out; }
 .lightbox img { transition: transform .2s, filter .25s ease, opacity .25s ease; }
 .lightbox img.swap { filter: blur(12px); opacity: .35; }
+/* 商品細節圖區 */
+.detail-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.detail-grid button { padding: 0; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--surface-2); aspect-ratio: 1; cursor: zoom-in; }
+.detail-grid img { width: 100%; height: 100%; object-fit: cover; transition: transform .25s; }
+@media (hover: hover) { .detail-grid button:hover img { transform: scale(1.05); } }
 /* 選項縮圖：點擊放大 */
 .vol-chip .vthumb[data-zoom] { position: relative; cursor: zoom-in; }
 .vol-chip .vthumb .zoom-ic {

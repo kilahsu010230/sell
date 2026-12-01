@@ -22,7 +22,8 @@
     pw: "",
     list: [],        // 所有商品
     editingId: null, // 正在編輯的商品 ID（null = 新增）
-    gallery: [],     // 編輯中的詳細圖網址
+    gallery: [],     // 編輯中的細節圖網址
+    extras: [],      // 編輯中的補充圖片網址
   };
 
   /* ===================================================================
@@ -77,8 +78,9 @@
   }
 
   /** 後端（Apps Script）需要的最低版本：v3 才會儲存「規格」 */
-  const NEED_BACKEND = 3;
-  const backendOutdated = () => MODE === "remote" && (App.backendVersion || 0) < NEED_BACKEND;
+  //   v3：「規格」　v4：「補充圖片」
+  const NEED_BACKEND = 4;
+  const backendOutdated = (need = NEED_BACKEND) => MODE === "remote" && (App.backendVersion || 0) < need;
 
   /** 部署的 Apps Script 是舊版 → 顯示紅色警告（舊版會把規格欄存成空白） */
   function checkBackend() {
@@ -88,7 +90,7 @@
     banner.style.background = "#fee2e2";
     banner.style.color = "#b91c1c";
     banner.innerHTML = `⛔ <b>Google Apps Script 部署的是舊版</b>（目前 v${App.backendVersion || "2 以下"}，需要 v${NEED_BACKEND}）。
-      舊版會把「商品規格」存成空白，所以<b>暫時禁止儲存有規格的商品</b>。<br>
+      舊版會把「商品規格／補充圖片」存成空白，所以<b>暫時禁止儲存使用這些功能的商品</b>。<br>
       修正：Apps Script 編輯器貼上新版 Code.gs 並儲存 → 右上角「部署」→「管理部署作業」→ 點 ✏️ 編輯 →
       「版本」下拉選 <b>新版本</b> → 部署。完成後重新整理此頁。<br>
       <span class="small">（只在編輯器按「執行 setup」或「儲存」不會更新網站使用的版本）</span>`;
@@ -128,13 +130,14 @@
     assertWritable();
     if (MODE === "remote") {
       const sentVariants = !!(p.variants && p.variants.groups);
+      const sentExtras = (p.extras || []).length > 0;
       const j = await App.api("save", { password: A.pw, product: p, isNew, oldId: A.editingId });
       p = App.normalize(j.product);
-      // 安全檢查：有送出規格但存回來沒有 → 後端是舊版，把規格丟掉了
-      if (sentVariants && !p.variants) {
+      // 安全檢查：有送出規格／補充圖片但存回來沒有 → 後端是舊版，把資料丟掉了
+      if ((sentVariants && !p.variants) || (sentExtras && !p.extras.length)) {
         App.backendVersion = 0;
         checkBackend();
-        throw new Error("Google Sheet 沒有存到規格（Apps Script 部署的是舊版），請依上方紅色說明部署新版本");
+        throw new Error("Google Sheet 沒有存到規格／補充圖片（Apps Script 部署的是舊版），請依上方紅色說明部署新版本");
       }
     } else {
       p.updatedAt = now();
@@ -512,6 +515,7 @@
     renderVariantsEditor();
     renderCatChecks(v.categories || []);
     A.gallery = [...(v.images || [])];
+    A.extras = [...(v.extras || [])];
     renderGallery();
     updateCoverPreview();
     updateMdPreview();
@@ -722,12 +726,20 @@
   }
   const updateMdPreview = () => ($("#md-preview").innerHTML = App.markdown(form.elements.description.value));
 
-  function renderGallery() {
-    const max = cfg.maxGalleryImages || 10;
-    $("#gallery-count").textContent = `${A.gallery.length} / ${max}`;
-    $("#gallery-editor").innerHTML = A.gallery
-      .map(
-        (u, i) => `
+  /**
+   * 圖片清單編輯器（細節圖、補充圖片共用）
+   *  key   ：A 裡的陣列名稱（A.gallery = 細節圖、A.extras = 補充圖片）
+   *  prefix：HTML 元素 id 前綴（#gallery-editor / #extras-editor …）
+   *  tag   ：上傳時檔名標記
+   */
+  function imageList(key, prefix, tag) {
+    const max = () => cfg.maxGalleryImages || 30;
+    const render = () => {
+      const list = A[key];
+      $(`#${prefix}-count`).textContent = `${list.length} / ${max()}`;
+      $(`#${prefix}-editor`).innerHTML = list
+        .map(
+          (u, i) => `
 <div class="g-item ${u.startsWith("uploading:") ? "uploading" : ""}">
   <span class="g-idx">${i + 1}</span>
   ${u.startsWith("uploading:") ? "" : `<img src="${esc(App.img(u, 300))}" alt="" referrerpolicy="no-referrer" onerror="__imgErr(this)">`}
@@ -738,35 +750,76 @@
     <button type="button" data-g="del" data-i="${i}" aria-label="刪除">✕</button>
   </div>
 </div>`
-      )
-      .join("");
+        )
+        .join("");
+    };
+
+    $(`#${prefix}-editor`).addEventListener("click", (e) => {
+      const b = e.target.closest("[data-g]");
+      if (!b) return;
+      const i = +b.dataset.i;
+      const g = A[key];
+      if (b.dataset.g === "up" && i > 0) [g[i - 1], g[i]] = [g[i], g[i - 1]];
+      if (b.dataset.g === "down" && i < g.length - 1) [g[i + 1], g[i]] = [g[i], g[i + 1]];
+      if (b.dataset.g === "del") g.splice(i, 1);
+      if (b.dataset.g === "cover") {
+        const old = form.elements.cover.value.trim();
+        form.elements.cover.value = g[i];
+        if (old) g[i] = old; else g.splice(i, 1);
+        updateCoverPreview();
+      }
+      render();
+    });
+
+    $(`#${prefix}-add`).addEventListener("click", () => {
+      const url = $(`#${prefix}-url`).value.trim();
+      if (!url) return;
+      if (A[key].length >= max()) return App.toast("最多 " + max() + " 張");
+      A[key].push(url);
+      $(`#${prefix}-url`).value = "";
+      render();
+    });
+
+    // 上傳多張：先放好佔位（保持順序），再同時上傳 3 張
+    $(`#${prefix}-file`).addEventListener("change", async (e) => {
+      const files = [...e.target.files];
+      e.target.value = "";
+      const id = form.elements.id.value.trim();
+      if (!id) return App.toast("請先填商品編號");
+      const room = max() - A[key].length;
+      if (files.length > room) App.toast(`最多還能加 ${room} 張，多的會略過`);
+      const jobs = files.slice(0, room).map((file) => {
+        const token = "uploading:" + Math.random();
+        A[key].push(token);
+        return { file, token };
+      });
+      render();
+      let failed = 0;
+      const worker = async () => {
+        let job;
+        while ((job = jobs.shift())) {
+          try {
+            const url = await uploadImage(job.file, id, tag);
+            A[key][A[key].indexOf(job.token)] = url;
+          } catch (err) {
+            A[key].splice(A[key].indexOf(job.token), 1);
+            if (!failed++) App.toast("❌ " + err.message, 5000);
+          }
+          render();
+        }
+      };
+      await Promise.all([worker(), worker(), worker()]);
+      if (!failed) App.toast("✅ 圖片上傳完成（記得按儲存）");
+    });
+    return render;
   }
 
-  $("#gallery-editor").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-g]");
-    if (!b) return;
-    const i = +b.dataset.i;
-    const g = A.gallery;
-    if (b.dataset.g === "up" && i > 0) [g[i - 1], g[i]] = [g[i], g[i - 1]];
-    if (b.dataset.g === "down" && i < g.length - 1) [g[i + 1], g[i]] = [g[i], g[i + 1]];
-    if (b.dataset.g === "del") g.splice(i, 1);
-    if (b.dataset.g === "cover") {
-      const old = form.elements.cover.value.trim();
-      form.elements.cover.value = g[i];
-      if (old) g[i] = old; else g.splice(i, 1);
-      updateCoverPreview();
-    }
-    renderGallery();
-  });
-
-  $("#gallery-add").addEventListener("click", () => {
-    const url = $("#gallery-url").value.trim();
-    if (!url) return;
-    if (A.gallery.length >= (cfg.maxGalleryImages || 10)) return App.toast("最多 " + cfg.maxGalleryImages + " 張");
-    A.gallery.push(url);
-    $("#gallery-url").value = "";
-    renderGallery();
-  });
+  const renderDetails = imageList("gallery", "gallery", "img");  // 細節圖
+  const renderExtras = imageList("extras", "extras", "extra");    // 補充圖片
+  function renderGallery() {
+    renderDetails();
+    renderExtras();
+  }
 
   form.elements.cover.addEventListener("input", App.debounce(updateCoverPreview, 300));
   form.elements.description.addEventListener("input", App.debounce(updateMdPreview, 200));
@@ -789,43 +842,10 @@
     updateCoverPreview();
   });
 
-  // 上傳多張詳細圖
-  $("#gallery-file").addEventListener("change", async (e) => {
-    const files = [...e.target.files];
-    e.target.value = "";
-    const id = form.elements.id.value.trim();
-    if (!id) return App.toast("請先填商品編號");
-    const room = (cfg.maxGalleryImages || 10) - A.gallery.length;
-    if (files.length > room) App.toast(`最多還能加 ${room} 張，多的會略過`);
-    // 先放好佔位（保持順序），再同時上傳 3 張，20+ 張也不會等太久
-    const jobs = files.slice(0, room).map((file) => {
-      const token = "uploading:" + Math.random();
-      A.gallery.push(token);
-      return { file, token };
-    });
-    renderGallery();
-    let failed = 0;
-    const worker = async () => {
-      let job;
-      while ((job = jobs.shift())) {
-        try {
-          const url = await uploadImage(job.file, id, "img");
-          A.gallery[A.gallery.indexOf(job.token)] = url;
-        } catch (err) {
-          A.gallery.splice(A.gallery.indexOf(job.token), 1);
-          if (!failed++) App.toast("❌ " + err.message, 5000);
-        }
-        renderGallery();
-      }
-    };
-    await Promise.all([worker(), worker(), worker()]);
-    if (!failed) App.toast("✅ 圖片上傳完成（記得按儲存）");
-  });
-
   // 儲存
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
-    if (A.gallery.some((u) => u.startsWith("uploading:"))) return App.toast("圖片還在上傳中，請稍候");
+    if ([...A.gallery, ...A.extras].some((u) => u.startsWith("uploading:"))) return App.toast("圖片還在上傳中，請稍候");
     const f = form.elements;
     const id = f.id.value.trim().toUpperCase();
     const isNew = !A.editingId;
@@ -848,14 +868,15 @@
       condition: Number(f.condition.value),
       location: f.location.value.trim(),
       cover: f.cover.value.trim(),
-      images: A.gallery.slice(0, cfg.maxGalleryImages || 10),
+      images: A.gallery.slice(0, cfg.maxGalleryImages || 30), // 細節圖
+      extras: A.extras.slice(0, cfg.maxGalleryImages || 30),  // 補充圖片
       tags: f.tags.value.split(/[,，、]/).map((t) => t.trim()).filter(Boolean),
       description: f.description.value,
     };
     // 規格：價格欄存最低價、庫存欄存總庫存（方便在 Google Sheet 直接看）
     const variants = collectVariants();
-    if (variants && backendOutdated()) {
-      return App.toast("⛔ Apps Script 是舊版，儲存會遺失規格。請先依頁面上方紅色說明部署新版本", 6000);
+    if ((variants && backendOutdated(3)) || (A.extras.length && backendOutdated(4))) {
+      return App.toast("⛔ Apps Script 是舊版，儲存會遺失規格／補充圖片。請先依頁面上方紅色說明部署新版本", 6000);
     }
     if ($("#var-on").checked && !variants) return App.toast("已啟用規格，請至少新增一個有名稱的選項", 3500);
     if ($("#var-on").checked && A.var.groups.some((g) => g.options.some((o) => o._up))) return App.toast("預覽圖還在上傳中，請稍候");
