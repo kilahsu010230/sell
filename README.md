@@ -130,6 +130,8 @@ powershell -ExecutionPolicy Bypass -File tools\serve.ps1
 1. Apps Script 編輯器：把 Code.gs 內容**全部換成**新版 `apps-script/Code.gs` → 儲存
 2. 函式選單選 `setup` → 執行（會在表格最右邊自動補上缺少的欄位，例如「庫存」「規格」，舊資料不受影響）
 3. **部署 → 管理部署作業 → ✏️ → 版本：新版本 → 部署**（網址不變，config.js 不用改）
+   ⚠️ 這步最常漏掉：只在編輯器「儲存」或「執行 setup」，網站用的仍是舊版。
+   後台若出現紅色「Apps Script 部署的是舊版」提示，就是這步沒做。
 4. 推送新版網站到 GitHub
 5. 如果之前用 v2 的「群組」建立過系列，後台商品列表最上方會出現黃色提示 → 按「一鍵轉換」
 

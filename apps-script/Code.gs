@@ -30,6 +30,9 @@
  * =====================================================================
  */
 
+/** 後端版本（網站後台會檢查，版本太舊時禁止儲存規格，避免資料遺失） */
+const BACKEND_VERSION = 3;
+
 /** 工作表名稱 */
 const SHEET_NAME = "Products";
 const STATS_SHEET = "FavStats";
@@ -109,9 +112,9 @@ function setup() {
 function doGet(e) {
   const action = (e.parameter && e.parameter.action) || "list";
   try {
-    if (action === "list") return json_({ ok: true, products: readAll_(false), categories: getCategories_(), time: new Date().toISOString() });
+    if (action === "list") return json_({ ok: true, version: BACKEND_VERSION, products: readAll_(false), categories: getCategories_(), time: new Date().toISOString() });
     if (action === "favstats") return json_({ ok: true, stats: readFavStats_() });
-    if (action === "ping") return json_({ ok: true });
+    if (action === "ping" || action === "version") return json_({ ok: true, version: BACKEND_VERSION });
     return json_({ ok: false, error: "unknown action" });
   } catch (err) {
     return json_({ ok: false, error: String(err.message || err) });
@@ -133,9 +136,9 @@ function doPost(e) {
     checkPassword_(body.password);
     switch (body.action) {
       case "login":
-        return json_({ ok: true });
+        return json_({ ok: true, version: BACKEND_VERSION });
       case "adminList":
-        return json_({ ok: true, products: readAll_(true), categories: getCategories_() });
+        return json_({ ok: true, version: BACKEND_VERSION, products: readAll_(true), categories: getCategories_() });
       case "save":
         return withLock_(() => save_(body));
       case "saveMany":

@@ -73,6 +73,25 @@
     $("#tools-hint").textContent = MODE === "local" ? "示範模式資料來源：data/products.json + 本機修改" : "資料來源：" + (MODE === "remote" ? "Google Apps Script" : "Google Sheet CSV");
     initForm();
     await reload();
+    checkBackend();
+  }
+
+  /** 後端（Apps Script）需要的最低版本：v3 才會儲存「規格」 */
+  const NEED_BACKEND = 3;
+  const backendOutdated = () => MODE === "remote" && (App.backendVersion || 0) < NEED_BACKEND;
+
+  /** 部署的 Apps Script 是舊版 → 顯示紅色警告（舊版會把規格欄存成空白） */
+  function checkBackend() {
+    if (!backendOutdated()) return;
+    const banner = $("#mode-banner");
+    banner.className = "mode-banner warn";
+    banner.style.background = "#fee2e2";
+    banner.style.color = "#b91c1c";
+    banner.innerHTML = `⛔ <b>Google Apps Script 部署的是舊版</b>（目前 v${App.backendVersion || "2 以下"}，需要 v${NEED_BACKEND}）。
+      舊版會把「商品規格」存成空白，所以<b>暫時禁止儲存有規格的商品</b>。<br>
+      修正：Apps Script 編輯器貼上新版 Code.gs 並儲存 → 右上角「部署」→「管理部署作業」→ 點 ✏️ 編輯 →
+      「版本」下拉選 <b>新版本</b> → 部署。完成後重新整理此頁。<br>
+      <span class="small">（只在編輯器按「執行 setup」或「儲存」不會更新網站使用的版本）</span>`;
   }
 
   function logout() {
@@ -108,8 +127,15 @@
   async function saveProduct(p, isNew) {
     assertWritable();
     if (MODE === "remote") {
+      const sentVariants = !!(p.variants && p.variants.groups);
       const j = await App.api("save", { password: A.pw, product: p, isNew, oldId: A.editingId });
       p = App.normalize(j.product);
+      // 安全檢查：有送出規格但存回來沒有 → 後端是舊版，把規格丟掉了
+      if (sentVariants && !p.variants) {
+        App.backendVersion = 0;
+        checkBackend();
+        throw new Error("Google Sheet 沒有存到規格（Apps Script 部署的是舊版），請依上方紅色說明部署新版本");
+      }
     } else {
       p.updatedAt = now();
       p = App.normalize(p);
@@ -354,6 +380,7 @@
    * 每個群組保留編號最小的那一列當主商品，其他列變成選項後刪除。
    */
   async function migrateGroups(btn) {
+    if (backendOutdated()) return App.toast("⛔ 請先部署新版 Apps Script（見上方紅色說明）再轉換", 5000);
     const keys = [...new Set(A.list.filter((p) => p.group).map((p) => p.group))];
     if (!confirm(`要把 ${keys.length} 個舊群組轉換成規格商品嗎？\n每個群組會合併成一件商品（保留編號最小的），其他編號會刪除。\n建議先到「⚙️ 匯出」下載 CSV 備份。`)) return;
     btn.disabled = true;
@@ -827,6 +854,9 @@
     };
     // 規格：價格欄存最低價、庫存欄存總庫存（方便在 Google Sheet 直接看）
     const variants = collectVariants();
+    if (variants && backendOutdated()) {
+      return App.toast("⛔ Apps Script 是舊版，儲存會遺失規格。請先依頁面上方紅色說明部署新版本", 6000);
+    }
     if ($("#var-on").checked && !variants) return App.toast("已啟用規格，請至少新增一個有名稱的選項", 3500);
     if ($("#var-on").checked && A.var.groups.some((g) => g.options.some((o) => o._up))) return App.toast("預覽圖還在上傳中，請稍候");
     p.variants = variants || "";

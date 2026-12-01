@@ -445,10 +445,11 @@
     } catch (e) {
       if (!/unknown action/.test(e.message)) throw e;
       // 舊版 Apps Script 沒有 adminList：先用公開資料，提醒更新
-      App.toast("⚠️ Apps Script 是舊版，請貼上新版 Code.gs 並重新部署（見 README）", 6000);
+      App.backendVersion = 0;
       App.clearCache();
       return App.loadProducts({ force: true });
     }
+    App.backendVersion = j.version || 0; // 舊版（v2）沒有回傳 version
     _cats = j.categories || [];
     _memo = null; // 前台快取不含位置，不要混用
     return j.products.map(App.normalize).filter((p) => p.id && p.title);
