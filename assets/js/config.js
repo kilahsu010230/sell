@@ -18,7 +18,7 @@ window.SITE_CONFIG = {
   // 網站正式網址（部署後填入，結尾不要加 /）
   // 例：GitHub Pages → "https://你的帳號.github.io/sell"
   //     Cloudflare  → "https://xxx-books.pages.dev"
-  siteUrl: "https://example.github.io/sell",
+  siteUrl: "https://huixue-books.github.io/sell",
 
   // 主題色（按鈕、重點色），可改成任何 CSS 顏色
   accentColor: "#0f766e",
